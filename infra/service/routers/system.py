@@ -4,7 +4,6 @@ from fastapi import APIRouter
 
 from infra.service.app_state import (
     data_manager,
-    youtube_service,
 )
 
 
@@ -25,6 +24,5 @@ def health():
         "status": "ok",
         "services": {
             "data": data_manager is not None,
-            "youtube": youtube_service is not None,
         },
     }

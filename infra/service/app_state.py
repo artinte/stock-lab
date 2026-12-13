@@ -5,7 +5,6 @@ from infra.service.industry_performance import (
     IndustryPerformanceService,
 )
 from infra.service.stock_financial_service import StockFinancialService
-from infra.service.youtube_service import YouTubeService
 
 # ============================================================
 # Runtime Services
@@ -16,8 +15,6 @@ data_manager: DataManager | None = None
 financial_service: StockFinancialService | None = None
 
 industry_performance_service: IndustryPerformanceService | None = None
-
-youtube_service: YouTubeService | None = None
 
 
 # ============================================================
@@ -56,14 +53,3 @@ def require_industry_performance_service() -> IndustryPerformanceService:
         raise RuntimeError("行业行情服务尚未启动")
 
     return industry_performance_service
-
-
-def require_youtube() -> YouTubeService:
-    """
-    获取已经启动的 YouTube 服务。
-    """
-
-    if youtube_service is None:
-        raise RuntimeError("YouTube 服务尚未启动")
-
-    return youtube_service

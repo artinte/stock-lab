@@ -13,7 +13,6 @@ from infra.service.industry_performance import (
     IndustryPerformanceService,
 )
 from infra.service.stock_financial_service import StockFinancialService
-from infra.service.youtube_service import YouTubeService
 
 from infra.service import app_state
 
@@ -21,7 +20,6 @@ from infra.service.routers.system import router as system_router
 from infra.service.routers.industry import router as industry_router
 from infra.service.routers.stock import router as stock_router
 from infra.service.routers.crypto import router as crypto_router
-from infra.service.routers.youtube import router as youtube_router
 
 
 @asynccontextmanager
@@ -52,32 +50,12 @@ async def lifespan(app: FastAPI):
 
         print("✅ 行业行情服务启动成功")
 
-        # ====================================================
-        # YouTube 信息流服务
-        # ====================================================
-
-        app_state.youtube_service = YouTubeService()
-
-        print("✅ YouTube 信息流服务启动成功")
-
         yield
 
     finally:
         print("=" * 60)
         print("正在关闭 STOCK LAB 服务...")
         print("=" * 60)
-
-        # ====================================================
-        # YouTube
-        # ====================================================
-
-        if app_state.youtube_service is not None:
-            try:
-                app_state.youtube_service.stop()
-            except Exception as exc:
-                print(f"⚠️ YouTube 服务关闭失败：{exc}")
-            finally:
-                app_state.youtube_service = None
 
         # ====================================================
         # 行业行情服务
@@ -102,7 +80,7 @@ async def lifespan(app: FastAPI):
 
 app = FastAPI(
     title="STOCK LAB API",
-    description="股票、加密货币与信息流研究 API",
+    description="股票与市场数据研究 API",
     version="1.0.0",
     lifespan=lifespan,
 )
@@ -115,7 +93,6 @@ app = FastAPI(
 app.include_router(system_router)
 app.include_router(stock_router)
 app.include_router(crypto_router)
-app.include_router(youtube_router)
 app.include_router(industry_router)
 
 
