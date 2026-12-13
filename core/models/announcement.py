@@ -132,7 +132,6 @@ class Announcement:
         eastmoney
         sina
         xueqiu
-        crawler
     """
 
     source_name: Optional[str] = None

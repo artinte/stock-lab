@@ -1,12 +1,8 @@
 import asyncio
 import aiosqlite
-import logging
 from config import DB_CONFIG, BROKER_CONFIG
 from trading_pipeline import TradingPipeline
 from pnl_calculator import PnlCalculator
-
-# 调整日志级别以看得更清楚
-logging.getLogger("crawler_storage").setLevel(logging.INFO)
 
 async def init_trading_db():
     """初始化交易流水表（若使用 SQLite）"""

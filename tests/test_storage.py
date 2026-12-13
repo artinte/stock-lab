@@ -13,7 +13,7 @@ SQLITE_CONFIG = {
 MONGO_CONFIG = {
     "engine": "mongodb",
     "uri": os.getenv("MONGO_URI", "mongodb://admin:password@localhost:27017/"),
-    "db_name": "crawler_platform"
+    "db_name": "stock_lab_test"
 }
 
 # 核心开关：切换此处即可改变全盘存储策略
@@ -35,7 +35,7 @@ async def main():
     pipeline = DataPipeline(CURRENT_CONFIG, batch_size=50, flush_interval=1.0)
     await pipeline.start()
 
-    logger.info(">>> 启动高并发爬虫写入测试...")
+    logger.info(">>> 启动高并发数据写入测试...")
     await asyncio.gather(*[mock_spider(id, pipeline, 100) for id in range(3)])
     await pipeline.stop()
 

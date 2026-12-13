@@ -31,7 +31,6 @@ class Company:
         东方财富
         公司官网
         第三方数据服务
-        爬虫
 
     上层业务统一使用 Company，
     不应该直接依赖具体数据源的数据结构。
@@ -348,7 +347,6 @@ class Company:
         szse
         eastmoney
         company_website
-        crawler
     """
 
     source_name: Optional[str] = None

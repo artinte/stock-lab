@@ -93,10 +93,6 @@ class News:
 
     author: Optional[str] = None
 
-    crawler: Optional[str] = None
-
-    crawler_version: Optional[str] = None
-
     # ==========================================================
     # 关联证券
     # ==========================================================
@@ -206,13 +202,6 @@ class News:
 
         if self.video_url:
             print(f"视频:        {self.video_url}")
-
-        if self.crawler:
-            print()
-            print(f"爬虫:        {self.crawler}")
-
-        if self.crawler_version:
-            print(f"爬虫版本:    {self.crawler_version}")
 
         if self.extra:
             print()
