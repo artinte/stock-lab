@@ -75,6 +75,15 @@ class StockFinancialService:
             "income_report_count": len(income_statements),
             "balance_report_count": len(balance_sheets),
             "cash_flow_report_count": len(cash_flows),
+            "source_data_type": "provider_financial_statements",
+            "derived_metrics": [
+                "revenue_growth",
+                "net_profit_growth",
+                "gross_margin",
+                "net_margin",
+                "debt_ratio",
+            ],
+            "calculation_version": "financial_service_v1",
             "limitations": limitations,
         }
 
