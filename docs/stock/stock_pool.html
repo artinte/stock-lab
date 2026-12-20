@@ -1,0 +1,70 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>股票池 - STOCK LAB</title>
+    <link rel="stylesheet" href="../css/global.css">
+    <link rel="stylesheet" href="../css/stock/stock_pool.css">
+</head>
+<body>
+    <div id="site-header"></div>
+    <main class="pool-page">
+        <section class="pool-heading">
+            <div>
+                <div class="pool-eyebrow">STOCK UNIVERSE · WATCHLIST</div>
+                <h1>股票池</h1>
+                <p>集中查看项目关注的 A 股标的，行情由银河数据接口批量获取。</p>
+            </div>
+            <button id="refreshButton" class="pool-refresh" type="button">刷新行情 ↻</button>
+        </section>
+
+        <section class="pool-overview">
+            <div class="pool-stat"><span>观察股票</span><strong id="totalCount">—</strong><small>按股票代码去重</small></div>
+            <div class="pool-stat"><span>行业分类</span><strong id="categoryCount">—</strong><small>项目观察池分类</small></div>
+            <div class="pool-stat"><span>当前分类</span><strong id="visibleCount">—</strong><small id="selectedCategoryLabel">全部</small></div>
+            <div class="pool-stat"><span>行情来源</span><strong id="sourceLabel">银河</strong><small id="updateTime">等待加载</small></div>
+        </section>
+
+        <section class="pool-toolbar">
+            <label class="pool-search">
+                <span>⌕</span>
+                <input id="poolSearch" type="search" placeholder="搜索股票名称、代码或行业">
+            </label>
+            <select id="categorySelect" aria-label="选择行业分类">
+                <option value="全部">全部分类</option>
+            </select>
+            <select id="sortSelect" aria-label="行情排序">
+                <option value="default">默认顺序</option>
+                <option value="change_desc">涨幅从高到低</option>
+                <option value="change_asc">跌幅从高到低</option>
+                <option value="market_cap_desc">市值从大到小</option>
+                <option value="price_desc">价格从高到低</option>
+            </select>
+        </section>
+
+        <div class="pool-status" id="poolStatus" role="status">正在加载股票池…</div>
+        <section class="pool-table-wrap">
+            <table class="pool-table">
+                <thead><tr>
+                    <th>股票</th><th>代码</th><th>行业分类</th>
+                    <th class="numeric">最新价</th><th class="numeric">涨跌幅</th>
+                    <th class="numeric">涨跌额</th><th class="numeric">总市值</th>
+                    <th>数据时间</th>
+                </tr></thead>
+                <tbody id="poolTableBody">
+                    <tr><td colspan="8" class="pool-empty">正在读取观察池…</td></tr>
+                </tbody>
+            </table>
+        </section>
+        <footer class="pool-pagination">
+            <span id="pageSummary">—</span>
+            <div><button id="prevPage" type="button" disabled>上一页</button><button id="nextPage" type="button" disabled>下一页</button></div>
+        </footer>
+        <p class="pool-footnote">说明：股票名单来自项目观察池配置；价格、市值及涨跌数据仅展示银河接口实际返回值。无行情数据时显示“—”，不会使用模拟行情。</p>
+    </main>
+    <script src="../js/components.js"></script>
+    <script src="../js/navigation.js"></script>
+    <script src="../js/stock/stock_pool.js"></script>
+</body>
+</html>

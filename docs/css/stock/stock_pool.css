@@ -1,0 +1,40 @@
+.pool-page{width:min(1440px,calc(100% - 48px));margin:0 auto;padding:42px 0 72px;color:#20242a}
+.pool-heading{display:flex;align-items:flex-end;justify-content:space-between;gap:24px;margin-bottom:26px}
+.pool-eyebrow{font-size:10px;font-weight:700;letter-spacing:.16em;color:#89919b}
+.pool-heading h1{margin:9px 0 8px;font-size:34px;letter-spacing:-.035em}
+.pool-heading p{margin:0;color:#737c87;font-size:13px}
+.pool-refresh{height:40px;padding:0 16px;border:1px solid #252a31;background:#252a31;color:#fff;font-size:12px;cursor:pointer}
+.pool-refresh:hover{background:#090b0e}
+.pool-overview{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));border:1px solid #e5e8ec;background:#fff}
+.pool-stat{min-height:112px;padding:20px 22px;border-right:1px solid #e8eaed;display:flex;flex-direction:column;gap:5px}
+.pool-stat:last-child{border-right:0}
+.pool-stat span{font-size:11px;color:#858d97}
+.pool-stat strong{font-size:25px;line-height:1.2;font-weight:650;letter-spacing:-.03em}
+.pool-stat small{font-size:10px;color:#a0a6ae}
+.pool-toolbar{display:flex;gap:10px;margin:24px 0 14px}
+.pool-search{display:flex;align-items:center;gap:10px;flex:1;min-width:180px;height:42px;padding:0 13px;border:1px solid #dfe3e8;background:#fff}
+.pool-search span{font-size:19px;color:#8c949e}
+.pool-search input{width:100%;border:0;outline:0;background:transparent;font:inherit;font-size:12px}
+.pool-toolbar select{min-width:150px;height:42px;padding:0 12px;border:1px solid #dfe3e8;background:#fff;color:#353b43;font-size:12px}
+.pool-status{min-height:30px;padding:7px 2px;color:#8a929c;font-size:11px}
+.pool-status.error{color:#b45309}
+.pool-table-wrap{overflow:auto;border:1px solid #e5e8ec;background:#fff}
+.pool-table{width:100%;border-collapse:collapse;white-space:nowrap}
+.pool-table th{height:43px;padding:0 16px;background:#f7f8fa;color:#77808b;text-align:left;font-size:10px;font-weight:650}
+.pool-table td{height:57px;padding:0 16px;border-top:1px solid #edf0f2;color:#4a515a;font-size:12px}
+.pool-table tbody tr:hover{background:#fafbfd}
+.pool-table .numeric{text-align:right}
+.pool-stock-name{display:block;color:#252a31;font-weight:650}
+.pool-category{display:inline-block;margin-right:5px;padding:3px 6px;background:#f2f4f6;color:#77808b;font-size:10px}
+.pool-code{font-variant-numeric:tabular-nums;color:#89919b}
+.pool-positive{color:#d94848!important;font-variant-numeric:tabular-nums}
+.pool-negative{color:#159568!important;font-variant-numeric:tabular-nums}
+.pool-neutral{color:#6b7280!important}
+.pool-empty{height:150px!important;text-align:center!important;color:#9aa1aa!important}
+.pool-pagination{display:flex;justify-content:space-between;align-items:center;gap:16px;padding:15px 2px;color:#858d97;font-size:11px}
+.pool-pagination div{display:flex;gap:8px}
+.pool-pagination button{height:34px;padding:0 13px;border:1px solid #dfe3e8;background:#fff;color:#454c55;font-size:11px;cursor:pointer}
+.pool-pagination button:disabled{opacity:.4;cursor:not-allowed}
+.pool-footnote{margin:16px 0 0;color:#969da6;font-size:10px;line-height:1.7}
+@media(max-width:760px){.pool-page{width:calc(100% - 28px);padding-top:26px}.pool-heading{align-items:flex-start}.pool-heading h1{font-size:29px}.pool-overview{grid-template-columns:1fr 1fr}.pool-stat:nth-child(2){border-right:0}.pool-stat:nth-child(-n+2){border-bottom:1px solid #e8eaed}.pool-toolbar{flex-wrap:wrap}.pool-search{flex-basis:100%}.pool-toolbar select{flex:1;min-width:0}.pool-table{min-width:850px}}
+@media(max-width:460px){.pool-heading{display:block}.pool-refresh{margin-top:18px}.pool-stat{padding:16px}.pool-stat strong{font-size:21px}}

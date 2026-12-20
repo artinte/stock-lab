@@ -95,6 +95,92 @@ def serialize(value: Any) -> Any:
     return value
 
 
+
+@router.get("/stocks/pool")
+def get_stock_pool(
+    category: str = Query(default="全部", max_length=40),
+    q: str = Query(default="", max_length=40),
+    offset: int = Query(default=0, ge=0),
+    limit: int = Query(default=40, ge=1, le=100),
+):
+    """读取项目观察池，并通过当前股票 Provider 批量获取行情。"""
+    from tools.watchlists import WATCHLISTS
+
+    categories = [
+        {"name": name, "count": len(stocks)}
+        for name, stocks in WATCHLISTS.items()
+    ]
+
+    grouped: dict[str, dict[str, Any]] = {}
+    selected_groups = WATCHLISTS.items() if category == "全部" else (
+        [(category, WATCHLISTS[category])] if category in WATCHLISTS else []
+    )
+
+    for group_name, stocks in selected_groups:
+        for name, symbol in stocks.items():
+            key = str(symbol).strip()
+            if not key:
+                continue
+            if key not in grouped:
+                grouped[key] = {
+                    "symbol": key,
+                    "name": name,
+                    "categories": [],
+                }
+            if group_name not in grouped[key]["categories"]:
+                grouped[key]["categories"].append(group_name)
+
+    keyword = q.strip().casefold()
+    rows = list(grouped.values())
+    if keyword:
+        rows = [
+            row for row in rows
+            if keyword in row["symbol"].casefold()
+            or keyword in row["name"].casefold()
+            or any(keyword in item.casefold() for item in row["categories"])
+        ]
+
+    total = len(rows)
+    page_rows = rows[offset:offset + limit]
+    quote_error = None
+    quote_count = 0
+
+    if page_rows:
+        try:
+            manager = require_data().stock
+            quotes = manager.get_quotes([row["symbol"] for row in page_rows])
+            quote_map = {}
+            for quote in quotes or []:
+                item = serialize(quote)
+                if not isinstance(item, dict):
+                    continue
+                quote_symbol = str(item.get("symbol") or "").split(".")[0]
+                if quote_symbol:
+                    quote_map[quote_symbol] = item
+            quote_count = len(quote_map)
+            for row in page_rows:
+                row["quote"] = quote_map.get(row["symbol"])
+        except Exception as exc:
+            quote_error = str(exc)
+            for row in page_rows:
+                row["quote"] = None
+
+    return {
+        "success": True,
+        "categories": categories,
+        "category": category,
+        "count": len(page_rows),
+        "total": total,
+        "unique_count": len({str(symbol) for group in WATCHLISTS.values() for symbol in group.values()}),
+        "quote_count": quote_count,
+        "offset": offset,
+        "limit": limit,
+        "data": page_rows,
+        "source": "银河行情" if quote_count else "银河行情未返回数据",
+        "quote_error": quote_error,
+    }
+
+
 @router.get("/indices")
 def get_indices():
     """获取主要指数行情。"""
