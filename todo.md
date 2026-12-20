@@ -227,9 +227,9 @@
 
 ### D. 当前代码需要优先核查的架构问题
 
-- [ ] DataManager 当前默认同时创建股票和 Crypto Manager；改为按需装配，股票研究不应依赖 Crypto Provider 可用。
-- [ ] GatewayRegistry 当前用同一注册表容纳股票和 Crypto Gateway，内部类型注解却偏向 StockDataGateway；按领域拆分或建立有类型约束的注册机制。
-- [ ] Provider 注册依赖导入副作用；建立显式 Provider 加载清单和启动时注册检查。
+- [x] DataManager 已改为按需创建 Crypto Manager；股票研究默认不再依赖 Binance。
+- [x] 已拆分股票、Crypto、Forex 三类 Gateway 注册表，并增加跨领域类型校验。
+- [x] 已移除 providers 包自动导入副作用；股票 Provider 由 infra 入口显式加载，Binance 在选择 Crypto 时延迟加载。
 - [ ] 检查 StockDataGateway 中 ETF 成分默认实现、财务接口签名和 Manager 调用的一致性。
 - [ ] API 服务启动时不应硬编码 `DataManager("yinhe")`；由配置选择 Provider，并允许无券商凭据的离线研究模式。
 - [ ] 核查 `infra/trading_pipeline.py` 引用的 `broker_interface`、`BrokerFactory` 是否真实存在、是否有测试、是否与行情 Gateway 完全解耦。
@@ -339,3 +339,19 @@ AI Research Assistant (调用研究服务，不替代计算核心)
 - [ ] iFinD 当前导入 infra.base.StockDataGateway，但仓库中不存在 infra/base.py；需改为稳定接口导入。
 - [ ] iFinD 直接导入商业 SDK iFinDPy，应改为可选依赖/延迟加载，不能影响普通研究环境启动。
 - [ ] Provider 加载不能简单地一次性 import 所有适配器；需要显式注册清单，并隔离可选 SDK。
+
+
+### Provider 注册与按需装配（2026-12-20）
+
+- [x] `GatewayRegistry` 只接受 `StockDataGateway`。
+- [x] 新增 `CryptoGatewayRegistry` 和 `ForexGatewayRegistry`，避免跨资产领域混用注册表。
+- [x] Binance 改为注册到 `CryptoGatewayRegistry`。
+- [x] `DataManager` 默认只创建股票 Manager；Crypto/Forex 只有显式配置时才创建。
+- [x] Binance Provider 采用延迟导入，普通股票研究启动不需要加载 Binance 适配器。
+- [x] `infra/providers/__init__.py` 不再隐式导入全部 Provider；股票内置 Provider 在基础设施入口显式加载。
+- [x] 新增 `tests/infra/test_gateway_registry_isolation.py`，覆盖注册隔离、错误领域注册拒绝、股票 DataManager 不创建 Crypto。
+- [ ] 在项目运行环境执行新增测试及现有 Provider/API 回归测试。
+- [ ] 继续修复 API lifespan 的 Provider 配置硬编码，并明确 Crypto API 在未配置数据源时的行为。
+- [ ] 检查 DataManager 的多实例/多 Provider 装配能力；当前仍是单股票 Provider 实例，不代表多源路由已经完成。
+
+实现说明：本次 GitHub 变更已提交到 `develop`。当前环境只完成源码审查和测试代码添加，尚未运行项目依赖环境，因此不将测试标记为已通过。
