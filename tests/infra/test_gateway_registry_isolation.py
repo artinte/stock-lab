@@ -39,6 +39,11 @@ def test_data_manager_does_not_create_crypto_by_default(monkeypatch):
     stock_gateway = object()
     monkeypatch.setattr(
         GatewayRegistry,
+        "contains",
+        lambda name: True,
+    )
+    monkeypatch.setattr(
+        GatewayRegistry,
         "create",
         lambda name, config=None: stock_gateway,
     )
