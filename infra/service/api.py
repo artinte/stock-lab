@@ -45,8 +45,11 @@ async def lifespan(app: FastAPI):
             "local_path": os.getenv("local_path", os.path.curdir),
         }
 
-        # 未配置银河连接参数时，保留 Provider 自己的 dotenv 加载逻辑。
-        if not any(provider_config.values()):
+        # 未提供完整连接参数时，保留 Provider 自己的 dotenv 加载逻辑。
+        if not all(
+            provider_config.get(key)
+            for key in ("username", "password", "host", "port")
+        ):
             provider_config = {}
 
         app_state.data_manager = DataManager(
