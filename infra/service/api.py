@@ -70,7 +70,11 @@ async def lifespan(app: FastAPI):
         # 行业行情服务
         # ====================================================
 
-        app_state.industry_performance_service = IndustryPerformanceService(app_state.data_manager)
+        industry_mode = os.getenv("INDUSTRY_PERFORMANCE_MODE", "real").strip().lower()
+        app_state.industry_performance_service = IndustryPerformanceService(
+            app_state.data_manager,
+            mode=industry_mode,
+        )
 
         print("✅ 行业行情服务启动成功")
 
