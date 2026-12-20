@@ -6,15 +6,13 @@
 支持模式：
 
     real
-        使用 StockManager 获取真实股票行情。
+        使用已配置 Provider 的真实股票行情。
 
     mock
-        使用模拟股票行情计算行业表现。
-        不访问真实行情接口，适合前端开发和接口联调。
+        仅在显式配置时用于开发和测试。
 
     auto
-        优先使用真实行情。
-        真实行情失败或无数据时自动使用 Mock。
+        兼容旧配置，行为与 real 相同，不回退到模拟数据。
 ==============================================================================
 """
 
@@ -396,21 +394,21 @@ class IndustryPerformanceService:
         """
         根据当前 mode 获取股票行情。
 
-        real：
-            使用真实 StockManager。
-
         mock：
-            使用 Mock 行情。
+            仅在显式配置时使用 Mock 行情。
 
-        auto：
-            优先真实行情，失败后使用 Mock。
+        real / auto：
+            使用已配置 Provider 的真实行情。
         """
 
         if not stocks:
             return []
 
-        # Mock 只能通过显式 mode="mock" 启用，绝不作为真实数据失败后的回退。
-        # auto 为兼容旧配置保留，但与 real 一样只读取已配置的数据 Provider。
+        if self.mode == "mock":
+            return self._fetch_mock_quotes(stocks)
+
+        # auto 为兼容旧配置保留，与 real 一样只读取真实 Provider。
+        # 真实行情失败时向上抛出，由 API 明确返回错误，不伪造行情。
         return self.data_manager.stock.get_quotes(stocks)
 
     # ------------------------------------------------------------------
