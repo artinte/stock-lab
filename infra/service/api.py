@@ -14,6 +14,7 @@ from infra.service.industry_performance import (
     IndustryPerformanceService,
 )
 from infra.service.stock_financial_service import StockFinancialService
+from infra.service.auth_store import init_auth_store
 
 from infra.service import app_state
 
@@ -21,6 +22,7 @@ from infra.service.routers.system import router as system_router
 from infra.service.routers.industry import router as industry_router
 from infra.service.routers.stock import router as stock_router
 from infra.service.routers.crypto import router as crypto_router
+from infra.service.routers.auth import router as auth_router
 
 
 @asynccontextmanager
@@ -31,6 +33,7 @@ async def lifespan(app: FastAPI):
 
     try:
         load_dotenv()
+        init_auth_store()
 
         # ====================================================
         # 股票数据服务
@@ -121,6 +124,7 @@ app = FastAPI(
 app.include_router(system_router)
 app.include_router(stock_router)
 app.include_router(crypto_router)
+app.include_router(auth_router)
 app.include_router(industry_router)
 
 
