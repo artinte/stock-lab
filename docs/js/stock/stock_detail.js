@@ -464,7 +464,7 @@ async function loadQuote() {
 
             setText(
                 "dataTime",
-                "数据：实时"
+                "数据时间未提供"
             );
 
         }
@@ -508,6 +508,8 @@ async function loadQuote() {
             "stockStatus",
             "行情暂不可用"
         );
+        recordDataQuality("行情", "—", "—", "—", `加载失败：${error.message}`);
+        renderDataQuality();
 
     }
 }
@@ -1379,6 +1381,7 @@ function renderIndustry(data) {
     ].filter(Boolean);
     const path = levels.join(" / ") || "暂无行业分类";
     setText("stockIndustry", levels.join(" - ") || "未知行业");
+    setText("industryName", levels[levels.length - 1] || "暂无行业分类");
     setText("detailIndustry", levels[levels.length - 1] || "暂无行业分类");
     setText("industryPath", path);
     setText("industryDescription", levels.length
