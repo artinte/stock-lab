@@ -320,3 +320,16 @@ AI Research Assistant (调用研究服务，不替代计算核心)
 - [ ] 7. 再清理 README、旧文档入口和非核心职责。
 - [ ] 8. MVP-1 稳定后再进入量化研究闭环；真实券商交易放在最后。
 
+
+
+## 架构盘点进度（2026-12-20）
+
+- [x] 完成根目录及主要子目录第一轮盘点。
+- [x] 初步盘点股票 Provider：银河、腾讯、AkShare、iFinD；确认 Binance 属于 Crypto 数据适配器。
+- [x] 核查 GatewayRegistry、DataManager、StockDataGateway、API lifespan 和交易 Pipeline。
+- [x] 新增 ARCHITECTURE_REVIEW.md，记录当前结构、已确认问题、保留/迁移建议和后续执行顺序。
+- [ ] 下一步先修 P0 数据接入底座：注册机制、Gateway 契约、按需装配和配置化 Provider。
+- [ ] 再建立 MarketDataProvider / FundamentalDataProvider / BrokerAdapter 契约测试。
+- [ ] 暂不删除 docs、tools 或 main.py；先完成逐文件调用链盘点，避免误删研究 UI 和有效策略代码。
+
+本轮静态检查纠正了此前 TODO 中的部分推断：交易 Pipeline 引用的 BrokerFactory / broker_interface 在仓库中未找到实现；iFinD 尚未发现注册装饰器；腾讯 Provider 未由 infra 包入口显式加载；DataManager 确实无条件创建 Crypto Manager。具体证据与说明见 ARCHITECTURE_REVIEW.md。
