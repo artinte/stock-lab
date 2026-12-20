@@ -64,6 +64,7 @@ class StockDataGateway(ABC):
             if item is not None:
                 results.append(item)
         return results
+
     @abstractmethod
     def fetch_kline(
         self,
@@ -94,12 +95,14 @@ class StockDataGateway(ABC):
             )
             for symbol in symbols
         }
+
     def fetch_equity_structure(
         self,
         symbol: str,
     ) -> EquityStructure | None:
         """股本结构属于可选能力；未支持时返回 None。"""
         return None
+
     def fetch_equity_structures(
         self,
         symbols: list[str],
@@ -111,6 +114,7 @@ class StockDataGateway(ABC):
             if item is not None:
                 results.append(item)
         return results
+
     @abstractmethod
     def fetch_quote(
         self,
@@ -129,6 +133,7 @@ class StockDataGateway(ABC):
             self.fetch_quote(symbol, level)
             for symbol in symbols
         ]
+
     def fetch_etf_composition(
         self,
         symbol: str,
