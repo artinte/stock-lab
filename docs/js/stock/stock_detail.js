@@ -671,7 +671,7 @@ function renderKline(data, options = {}) {
             id="klineChart"
             style="
                 width: 100%;
-                height: 500px;
+                height: 360px;
             "
         ></div>`;
 
@@ -688,12 +688,20 @@ function renderKline(data, options = {}) {
      * 按时间排序
      */
 
+    const getKlineTimestamp = item =>
+        item.timestamp || item.datetime || item.time || "";
+
     const sortedData =
-        [...data].sort(
-            (a, b) =>
-                new Date(a.timestamp) -
-                new Date(b.timestamp)
-        );
+        [...data].sort((a, b) => {
+            const timeA = new Date(getKlineTimestamp(a)).getTime();
+            const timeB = new Date(getKlineTimestamp(b)).getTime();
+            if (Number.isFinite(timeA) && Number.isFinite(timeB)) {
+                return timeA - timeB;
+            }
+            return String(getKlineTimestamp(a)).localeCompare(
+                String(getKlineTimestamp(b))
+            );
+        });
 
 
     /*
@@ -745,6 +753,7 @@ function renderKline(data, options = {}) {
     });
 
     const ma5Data = movingAverage(5);
+    const ma10Data = movingAverage(10);
     const ma20Data = movingAverage(20);
     const ma60Data = movingAverage(60);
 
@@ -848,6 +857,11 @@ function renderKline(data, options = {}) {
                         <div>
                             MA5：
                             ${formatNumber(ma5Data[index])}
+                        </div>
+
+                        <div>
+                            MA10：
+                            ${formatNumber(ma10Data[index])}
                         </div>
 
                         <div>
@@ -1043,6 +1057,18 @@ function renderKline(data, options = {}) {
             },
 
             {
+                name: "MA10",
+                type: "line",
+                data: ma10Data,
+                smooth: false,
+                showSymbol: false,
+                connectNulls: false,
+                lineStyle: { width: 1.8, color: "#0f9d8a" },
+                itemStyle: { color: "#0f9d8a" },
+                z: 3
+            },
+
+            {
                 name: "MA20",
                 type: "line",
                 data: ma20Data,
@@ -1113,45 +1139,27 @@ function renderKline(data, options = {}) {
 
         const latestIndex = sortedData.length - 1;
         setText("ma5", ma5Data[latestIndex] == null ? "—" : Number(ma5Data[latestIndex]).toFixed(2));
+        setText("ma10", ma10Data[latestIndex] == null ? "—" : Number(ma10Data[latestIndex]).toFixed(2));
         setText("ma20", ma20Data[latestIndex] == null ? "—" : Number(ma20Data[latestIndex]).toFixed(2));
         setText("ma60", ma60Data[latestIndex] == null ? "—" : Number(ma60Data[latestIndex]).toFixed(2));
-
-        setText(
-            "rsi",
-            "-"
-        );
 
     }
 
 }
 
 function formatKlineTime(timestamp) {
+    if (!timestamp) return "";
 
-    if (!timestamp) {
-        return "";
-    }
+    // 坐标轴只显示月-日；完整年份保留在悬浮提示中。
+    const raw = String(timestamp);
+    const match = raw.match(/^\\d{4}[-/](\\d{2})[-/](\\d{2})/);
+    if (match) return `${match[1]}-${match[2]}`;
 
-    const date =
-        new Date(timestamp);
-
-    if (Number.isNaN(date.getTime())) {
-        return "";
-    }
-
-    const year =
-        date.getFullYear();
-
-    const month =
-        String(
-            date.getMonth() + 1
-        ).padStart(2, "0");
-
-    const day =
-        String(
-            date.getDate()
-        ).padStart(2, "0");
-
-    return `${year}-${month}-${day}`;
+    const date = new Date(timestamp);
+    if (Number.isNaN(date.getTime())) return "";
+    const month = String(date.getMonth() + 1).padStart(2, "0");
+    const day = String(date.getDate()).padStart(2, "0");
+    return `${month}-${day}`;
 }
 
 
