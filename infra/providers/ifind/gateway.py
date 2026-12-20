@@ -606,6 +606,10 @@ class IFinDGateway(StockDataGateway):
     def fetch_financial(
         self,
         symbol: str,
+        start_year: Optional[int] = None,
+        start_quarter: Optional[int] = None,
+        end_year: Optional[int] = None,
+        end_quarter: Optional[int] = None,
     ) -> Financial:
         """
         获取综合财务数据。
