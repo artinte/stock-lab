@@ -1,6 +1,6 @@
 import argparse
 
-from infra import DataManager, GatewayRegistry
+from infra import DataManager
 from infra.models.constants import SHARES_PER_100M
 
 """
@@ -267,7 +267,7 @@ def parse_args() -> argparse.Namespace:
         "-p",
         "--provider",
         default="tencent",
-        choices=GatewayRegistry.names(),
+        choices=DataManager.available_providers(),
         help="数据源名称，默认：tencent",
     )
 
@@ -286,14 +286,15 @@ def main():
 
     print("可用数据源：")
 
-    for name in GatewayRegistry.names():
-        gateway_class = GatewayRegistry.get(name)
+    provider_names = DataManager.available_providers()
+    display_names = {
+        "yinhe": "银河证券",
+        "tencent": "腾讯财经",
+        "akshare": "AkShare",
+    }
 
-        display_name = getattr(
-            gateway_class,
-            "display_name",
-            name,
-        )
+    for name in provider_names:
+        display_name = display_names.get(name, name)
 
         default_mark = " [默认]" if name == "tencent" else ""
 
