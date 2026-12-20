@@ -9,13 +9,41 @@ from infra.service.app_state import (
     require_data,
     require_financial_service,
 )
-from utils.stock_industry_classification import get_stock_industry_category
+from utils.stock_industry_classification import (
+    get_stock_industry_category,
+    search_stock_universe,
+)
 
 
 router = APIRouter(
     prefix="/api",
     tags=["stock"],
 )
+
+
+@router.get("/stocks/search")
+def search_stocks(
+    q: str = Query(..., min_length=1, max_length=40, description="股票代码或简称"),
+    limit: int = Query(default=20, ge=1, le=100),
+    offset: int = Query(default=0, ge=0),
+):
+    """搜索中证行业分类证券索引；基础证券索引不依赖行情 Provider。"""
+    try:
+        rows = search_stock_universe(q, limit=limit, offset=offset)
+        return {
+            "success": True,
+            "query": q,
+            "count": len(rows),
+            "data": rows,
+            "source": "中证指数行业分类",
+        }
+    except Exception as exc:
+        return {
+            "success": False,
+            "query": q,
+            "message": str(exc),
+            "data": [],
+        }
 
 
 def success(
