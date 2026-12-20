@@ -1392,10 +1392,10 @@ function renderIndustry(data) {
     const metadata = data.metadata || {};
     recordDataQuality(
         "行业分类",
-        metadata.source || "中证指数行业分类",
+        data.source || "中证指数行业分类",
         metadata.effective_date || "生效日期未提供",
         formatDateTime(metadata.fetched_at),
-        levels.length ? "分类数据已获取；竞争研究未接入" : "暂无分类数据"
+        levels.length ? "分类数据已获取" : "暂无分类数据"
     );
     renderDataQuality();
 }
