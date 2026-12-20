@@ -3,12 +3,37 @@ from __future__ import annotations
 from fastapi import APIRouter, HTTPException, Query
 
 from infra.service import app_state
-from utils.stock_industry_classification import get_all_industries
+from utils.stock_industry_classification import (
+    get_all_industries,
+    get_category_stocks,
+    get_stocks_by_codes,
+)
 
 router = APIRouter(
     prefix="/api/industry",
     tags=["Industry"],
 )
+
+
+@router.get("/stocks")
+def get_industry_stocks(
+    code: str = Query(..., min_length=1, max_length=40, description="中证行业代码或名称"),
+    level: int = Query(..., ge=1, le=4),
+):
+    """获取指定中证行业层级的成分股证券索引。"""
+    try:
+        symbols = get_category_stocks(code, level=level)
+        rows = get_stocks_by_codes(symbols)
+        return {
+            "success": True,
+            "industry_code": code,
+            "level": level,
+            "count": len(rows),
+            "data": rows,
+            "source": "中证指数行业分类",
+        }
+    except Exception as exc:
+        raise HTTPException(status_code=500, detail=str(exc)) from exc
 
 
 # ============================================================
