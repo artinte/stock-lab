@@ -632,10 +632,10 @@ class YinheGateway(StockDataGateway):
     def fetch_financial(
         self,
         symbol: str,
-        start_year,
-        start_quarter,
-        end_year,
-        end_quarter,
+        start_year: Optional[int] = None,
+        start_quarter: Optional[int] = None,
+        end_year: Optional[int] = None,
+        end_quarter: Optional[int] = None,
     ) -> Financial | None:
 
         self._ensure_started()
