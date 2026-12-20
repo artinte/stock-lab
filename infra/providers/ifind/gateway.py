@@ -563,6 +563,10 @@ class IFinDGateway(StockDataGateway):
     def fetch_balance_sheet(
         self,
         symbol: str,
+        start_year: Optional[int] = None,
+        start_quarter: Optional[int] = None,
+        end_year: Optional[int] = None,
+        end_quarter: Optional[int] = None,
     ) -> BalanceSheet:
         """
         获取资产负债表。
@@ -580,6 +584,10 @@ class IFinDGateway(StockDataGateway):
     def fetch_income_statement(
         self,
         symbol: str,
+        start_year: Optional[int] = None,
+        start_quarter: Optional[int] = None,
+        end_year: Optional[int] = None,
+        end_quarter: Optional[int] = None,
     ) -> IncomeStatement:
         """
         获取利润表。
@@ -593,6 +601,10 @@ class IFinDGateway(StockDataGateway):
     def fetch_cash_flow(
         self,
         symbol: str,
+        start_year: Optional[int] = None,
+        start_quarter: Optional[int] = None,
+        end_year: Optional[int] = None,
+        end_quarter: Optional[int] = None,
     ) -> CashFlow:
         """
         获取现金流量表。
