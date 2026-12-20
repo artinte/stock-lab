@@ -1384,9 +1384,13 @@ function renderIndustry(data) {
         ? "以上为已获取的行业分类信息。行业排名、市场地位、竞争壁垒和同行比较尚未接入真实数据。"
         : "暂无可用行业分类数据。");
     setText("industryRank", "暂无数据");
+    setText("industryResearchRank", "暂无数据");
     setText("industryPosition", "暂无数据");
+    setText("industryResearchPosition", "暂无数据");
     setText("industryProfitability", "暂无数据");
+    setText("industryResearchProfitability", "暂无数据");
     setText("industryMoat", "暂无数据");
+    setText("industryResearchMoat", "暂无数据");
     setText("competitorGrid", "尚未接入经过验证的同行公司名单及可比数据。");
 
     const metadata = data.metadata || {};
