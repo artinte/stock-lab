@@ -16,6 +16,11 @@ class DataManager:
     """按需装配各资产领域的数据管理器。"""
 
     DEFAULT_STOCK_PROVIDER = "yinhe"
+    STOCK_PROVIDER_MODULES = {
+        "yinhe": "infra.providers.yinhe.gateway",
+        "akshare": "infra.providers.akshare.gateway",
+        "tencent": "infra.providers.tencent.gateway",
+    }
     CRYPTO_PROVIDER_MODULES = {
         "binance": "infra.providers.binance.gateway",
     }
@@ -30,6 +35,11 @@ class DataManager:
         self.config = config or {}
 
         self.stock_provider = provider_name.strip().lower()
+        if not GatewayRegistry.contains(self.stock_provider):
+            module_path = self.STOCK_PROVIDER_MODULES.get(self.stock_provider)
+            if module_path is None:
+                raise ValueError(f"未配置股票 Provider：{self.stock_provider}")
+            import_module(module_path)
         stock_gateway: StockDataGateway = GatewayRegistry.create(
             self.stock_provider,
             self.config,
