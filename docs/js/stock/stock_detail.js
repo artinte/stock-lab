@@ -1183,6 +1183,7 @@ function renderFinancial(data) {
     setText("netAssets", formatAmount(summary.net_assets));
     setText("financialROE", formatPercent(summary.roe));
     setText("financialDebtRatio", formatPercent(summary.debt_ratio, false));
+    setText("overviewDebtRatio", formatPercent(summary.debt_ratio, false));
     setText("financialGrossMargin", formatPercent(summary.gross_margin, false));
     setText("grossMargin", formatPercent(summary.gross_margin, false));
     setText("netMargin", formatPercent(summary.net_margin, false));
@@ -1278,12 +1279,9 @@ async function loadValuation() {
 
     }
     catch (error) {
-
-        console.warn(
-            "估值加载失败:",
-            error
-        );
-
+        console.warn("估值加载失败:", error);
+        recordDataQuality("估值", "—", "—", "—", `加载失败：${error.message}`);
+        renderDataQuality();
     }
 
 }
