@@ -390,3 +390,14 @@ AI Research Assistant (调用研究服务，不替代计算核心)
 - [x] AkShare、腾讯未实现的财务三表方法明确标记不支持，避免此前 Mock 示例被误当作真实财务数据。
 - [x] 新增 `tests/infra/test_stock_gateway_contract.py`，覆盖股本结构、现金流参数和 ETF 默认行为。
 - [ ] 在项目依赖环境运行测试，确认 Provider 可实例化并通过真实数据集成测试。
+
+
+### 股票数据入口与 Provider 装配补充（2026-12-20）
+- [x] `infra/__init__.py` 不再导入时加载所有股票 SDK；按需加载所选 Provider，并保留旧式 Provider 导入兼容。
+- [x] `DataManager.available_providers()` 返回项目支持的 Provider 清单，不再依赖导入副作用。
+- [x] API 可通过 `STOCK_DATA_PROVIDER` 选择股票数据源，默认银河；数据源登录失败会阻止服务正常启动。
+- [x] 股票 Gateway 的批量基础信息、批量 K 线、批量行情提供默认实现；股本结构设为可选能力，减少 Provider 必须实现的无关接口。
+- [x] 统一行情接口的可选 QuoteLevel 参数。
+- [x] 统一银河、AkShare、腾讯和 iFinD 的财务查询报告期参数形式（iFinD 的财务映射仍未实现，也尚未纳入可用 Provider 清单）。
+- [ ] 继续检查 DataManager 与旧工具脚本的接口兼容性，清理 `stock_monitor.py` 等过期调用。
+- [ ] 对所有 Provider 执行静态类型检查和真实环境实例化测试；尤其核验 AmazingData、AkShare 和腾讯返回字段与统一模型的映射。
