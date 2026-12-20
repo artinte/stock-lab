@@ -7,9 +7,9 @@ from core.models.crypto.kline import CryptoKline
 from core.models.crypto.quote import CryptoQuote
 from infra.gateways.crypto_data import CryptoDataGateway
 from infra.providers.binance.client import BinanceClient
-from infra.registry import GatewayRegistry
+from infra.registry import CryptoGatewayRegistry
 
-@GatewayRegistry.register("binance")
+@CryptoGatewayRegistry.register("binance")
 class BinanceGateway(CryptoDataGateway):
     """Binance 加密货币数据 Gateway。"""
 
