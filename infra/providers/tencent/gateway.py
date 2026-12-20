@@ -528,47 +528,44 @@ class TencentGateway(StockDataGateway):
             "timestamp": datetime.now(),
         }
 
+    def fetch_income_statement(
+        self,
+        symbol: str,
+        start_year: Optional[int] = None,
+        start_quarter: Optional[int] = None,
+        end_year: Optional[int] = None,
+        end_quarter: Optional[int] = None,
+    ):
+        """获取利润表"""
+        raise NotImplementedError(
+            "获取利润表 当前未实现真实数据映射；禁止返回模拟财务数据。"
+        )
+
     def fetch_balance_sheet(
         self,
         symbol: str,
+        start_year: Optional[int] = None,
+        start_quarter: Optional[int] = None,
+        end_year: Optional[int] = None,
+        end_quarter: Optional[int] = None,
     ):
-        """
-        Mock：获取资产负债表。
-        """
-
-        return {
-            "symbol": symbol,
-            "report_date": "2025-12-31",
-            "report_type": "annual",
-            "total_assets": 500_000_000.0,
-            "total_liabilities": 200_000_000.0,
-            "total_equity": 300_000_000.0,
-            "cash": 80_000_000.0,
-            "accounts_receivable": 50_000_000.0,
-            "inventory": 60_000_000.0,
-            "fixed_assets": 150_000_000.0,
-            "source": "akshare_mock",
-            "timestamp": datetime.now(),
-        }
+        """获取资产负债表"""
+        raise NotImplementedError(
+            "获取资产负债表 当前未实现真实数据映射；禁止返回模拟财务数据。"
+        )
 
     def fetch_cash_flow(
         self,
         symbol: str,
+        start_year: Optional[int] = None,
+        start_quarter: Optional[int] = None,
+        end_year: Optional[int] = None,
+        end_quarter: Optional[int] = None,
     ):
-        """
-        Mock：获取现金流量表。
-        """
-        return {
-            "symbol": symbol,
-            "report_date": "2025-12-31",
-            "report_type": "annual",
-            "operating_cash_flow": 45_000_000.0,
-            "investing_cash_flow": -20_000_000.0,
-            "financing_cash_flow": 5_000_000.0,
-            "free_cash_flow": 25_000_000.0,
-            "source": "akshare_mock",
-            "timestamp": datetime.now(),
-        }
+        """获取现金流量表"""
+        raise NotImplementedError(
+            "获取现金流量表 当前未实现真实数据映射；禁止返回模拟财务数据。"
+        )
 
     def fetch_kline(
         self,
