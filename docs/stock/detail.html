@@ -264,6 +264,10 @@
                 ✦ AI研究
             </button>
 
+            <button data-target="data-quality">
+                数据质量
+            </button>
+
         </nav>
 
 
@@ -364,118 +368,21 @@
 
                 <!-- 综合评分 -->
 
-                <div class="panel score-panel">
-
+                <div class="panel score-panel data-status-panel">
                     <div class="panel-title-row">
-
                         <div>
-
-                            <h3>
-                                综合研究评分
-                            </h3>
-
-                            <span>
-                                STOCK LAB MODEL
-                            </span>
-
+                            <h3>研究数据状态</h3>
+                            <span>只展示已接入的数据，不生成虚假评分</span>
                         </div>
-
+                        <span class="data-status-pill" id="overviewDataStatus">等待数据</span>
                     </div>
-
-
-                    <div class="score-main">
-
-                        <div class="score-circle">
-
-                            <strong id="overallScore">
-                                —
-                            </strong>
-
-                            <span>
-                                /100
-                            </span>
-
-                        </div>
-
-
-                        <div>
-
-                            <strong class="score-label" id="scoreLabel">
-                                —
-                            </strong>
-
-                            <p id="scoreDescription">
-                                暂无研究数据
-                            </p>
-
-                        </div>
-
+                    <div class="data-status-list">
+                        <div><span>最新财务报告期</span><strong id="overviewReportDate">—</strong></div>
+                        <div><span>数据来源</span><strong id="overviewDataSource">—</strong></div>
+                        <div><span>财务数据采集时间</span><strong id="overviewFetchedAt">—</strong></div>
+                        <div><span>财务记录数</span><strong id="overviewFinancialCount">—</strong></div>
                     </div>
-
-
-                    <div class="score-list">
-
-                        <div>
-
-                            <span>基本面</span>
-
-                            <div class="score-bar">
-                                <i id="fundamentalScoreBar"></i>
-                            </div>
-
-                            <strong id="fundamentalScore">
-                                —
-                            </strong>
-
-                        </div>
-
-
-                        <div>
-
-                            <span>成长性</span>
-
-                            <div class="score-bar">
-                                <i id="growthScoreBar"></i>
-                            </div>
-
-                            <strong id="growthScore">
-                                —
-                            </strong>
-
-                        </div>
-
-
-                        <div>
-
-                            <span>估值</span>
-
-                            <div class="score-bar">
-                                <i id="valuationScoreBar"></i>
-                            </div>
-
-                            <strong id="valuationScore">
-                                —
-                            </strong>
-
-                        </div>
-
-
-                        <div>
-
-                            <span>技术面</span>
-
-                            <div class="score-bar">
-                                <i id="technicalScoreBar"></i>
-                            </div>
-
-                            <strong id="technicalScore">
-                                —
-                            </strong>
-
-                        </div>
-
-                    </div>
-
+                    <p class="data-status-note" id="overviewDataNote">正在读取真实数据。</p>
                 </div>
 
             </div>
@@ -901,400 +808,95 @@
     ====================================================== -->
 
         <section id="financial" class="research-section">
-
             <div class="section-heading">
-
-                <div>
-
-                    <span>FINANCIALS</span>
-
-                    <h2>财务分析</h2>
-
-                </div>
-
+                <div><span>FINANCIALS</span><h2>财务分析</h2></div>
+                <span class="section-meta" id="financialReportMeta">报告期：— · 来源：—</span>
             </div>
-
 
             <div class="financial-cards">
-
-                <div class="financial-card">
-
-                    <span>营业收入</span>
-
-                    <strong id="financialRevenue">
-                        —
-                    </strong>
-
-                    <em id="financialRevenueGrowth">
-                        —
-                    </em>
-
-                </div>
-
-
-                <div class="financial-card">
-
-                    <span>归母净利润</span>
-
-                    <strong id="financialProfit">
-                        —
-                    </strong>
-
-                    <em id="financialProfitGrowth">
-                        —
-                    </em>
-
-                </div>
-
-
-                <div class="financial-card">
-
-                    <span>经营现金流</span>
-
-                    <strong id="operatingCashFlow">
-                        —
-                    </strong>
-
-                    <em id="cashFlowStatus">
-                        —
-                    </em>
-
-                </div>
-
-
-                <div class="financial-card">
-
-                    <span>净资产</span>
-
-                    <strong id="netAssets">
-                        —
-                    </strong>
-
-                    <em>—</em>
-
-                </div>
-
+                <div class="financial-card"><span>营业收入</span><strong id="financialRevenue">—</strong><em id="financialRevenueGrowth">同比 —</em></div>
+                <div class="financial-card"><span>归母净利润</span><strong id="financialProfit">—</strong><em id="financialProfitGrowth">同比 —</em></div>
+                <div class="financial-card"><span>扣非归母净利润</span><strong id="financialAdjustedProfit">—</strong><em>独立字段未接入</em></div>
+                <div class="financial-card"><span>经营活动现金流净额</span><strong id="operatingCashFlow">—</strong><em id="cashFlowStatus">—</em></div>
+                <div class="financial-card"><span>加权平均 ROE</span><strong id="financialROE">—</strong><em>未接入披露口径</em></div>
+                <div class="financial-card"><span>资产负债率</span><strong id="financialDebtRatio">—</strong><em>总负债 / 总资产</em></div>
+                <div class="financial-card"><span>毛利率</span><strong id="financialGrossMargin">—</strong><em>毛利 / 营收</em></div>
+                <div class="financial-card"><span>净资产</span><strong id="netAssets">—</strong><em>归母权益优先</em></div>
             </div>
-
 
             <div class="panel table-panel">
-
                 <div class="panel-title-row">
-
-                    <h3>
-                        财务趋势
-                    </h3>
-
-                    <span>
-                        单位：—
-                    </span>
-
+                    <h3>财务历史趋势</h3>
+                    <span>金额单位：元；同比仅在可比报告期存在时计算</span>
                 </div>
-
-
                 <div class="table-scroll">
-
                     <table>
-
-                        <thead>
-
-                            <tr>
-
-                                <th>报告期</th>
-                                <th>营业收入</th>
-                                <th>营收增速</th>
-                                <th>净利润</th>
-                                <th>净利润增速</th>
-                                <th>ROE</th>
-
-                            </tr>
-
-                        </thead>
-
-
-                        <tbody id="financialTableBody">
-
-                            <tr>
-
-                                <td colspan="6">
-                                    暂无财务数据
-                                </td>
-
-                            </tr>
-
-                        </tbody>
-
+                        <thead><tr>
+                            <th>报告期</th><th>营业收入</th><th>营收同比</th>
+                            <th>归母净利润</th><th>净利润同比</th>
+                            <th>经营现金流</th><th>毛利率</th><th>资产负债率</th><th>ROE</th>
+                        </tr></thead>
+                        <tbody id="financialTableBody"><tr><td colspan="9">暂无财务数据</td></tr></tbody>
                     </table>
-
                 </div>
-
             </div>
-
+            <p class="data-footnote" id="financialQualityNote">财务指标以实际报表字段为准；缺失字段不会补零。</p>
         </section>
-
-
-
-        <!-- =====================================================
-         估值
-    ====================================================== -->
 
         <section id="valuation" class="research-section">
-
             <div class="section-heading">
-
-                <div>
-
-                    <span>VALUATION</span>
-
-                    <h2>估值分析</h2>
-
-                </div>
-
+                <div><span>VALUATION</span><h2>估值分析</h2></div>
+                <span class="section-meta" id="valuationMeta">来源：— · 报告期：—</span>
             </div>
-
-
             <div class="valuation-grid">
-
-
-                <div class="valuation-card">
-
-                    <span>PE-TTM</span>
-
-                    <strong id="valuationPE">
-                        —
-                    </strong>
-
-                    <small id="valuationPEDesc">
-                        —
-                    </small>
-
-                </div>
-
-
-                <div class="valuation-card">
-
-                    <span>PB</span>
-
-                    <strong id="valuationPB">
-                        —
-                    </strong>
-
-                    <small id="valuationPBDesc">
-                        —
-                    </small>
-
-                </div>
-
-
-                <div class="valuation-card">
-
-                    <span>PS</span>
-
-                    <strong id="valuationPS">
-                        —
-                    </strong>
-
-                    <small id="valuationPSDesc">
-                        —
-                    </small>
-
-                </div>
-
-
-                <div class="valuation-card">
-
-                    <span>股息率</span>
-
-                    <strong id="valuationDividend">
-                        —
-                    </strong>
-
-                    <small>
-                        —
-                    </small>
-
-                </div>
-
+                <div class="valuation-card"><span>PE-TTM</span><strong id="valuationPE">—</strong><small>滚动市盈率</small></div>
+                <div class="valuation-card"><span>PB</span><strong id="valuationPB">—</strong><small>市净率</small></div>
+                <div class="valuation-card"><span>PS-TTM</span><strong id="valuationPS">—</strong><small>滚动市销率</small></div>
+                <div class="valuation-card"><span>股息率</span><strong id="valuationDividend">—</strong><small>供应商/模型可用值</small></div>
             </div>
-
-
-            <div class="panel valuation-history">
-
-                <h3>
-                    历史估值区间
-                </h3>
-
-
-                <div class="valuation-band">
-
-                    <div class="valuation-point low">
-
-                        <span>低估</span>
-
-                        <strong id="valuationLow">
-                            —
-                        </strong>
-
+            <div class="two-column-grid valuation-research-grid">
+                <div class="panel valuation-history">
+                    <h3>历史估值分位</h3>
+                    <div class="unavailable-state" id="valuationHistoryStatus">暂无历史 PE/PB 序列，暂不能计算历史分位。</div>
+                    <div class="valuation-band">
+                        <div class="valuation-point low"><span>历史低位</span><strong id="valuationLow">—</strong></div>
+                        <div class="valuation-point current"><span>当前</span><strong id="valuationCurrent">—</strong></div>
+                        <div class="valuation-point median"><span>历史中位</span><strong id="valuationMedian">—</strong></div>
+                        <div class="valuation-point high"><span>历史高位</span><strong id="valuationHigh">—</strong></div>
                     </div>
-
-
-                    <div class="valuation-point current">
-
-                        <span>当前</span>
-
-                        <strong id="valuationCurrent">
-                            —
-                        </strong>
-
-                    </div>
-
-
-                    <div class="valuation-point median">
-
-                        <span>中位</span>
-
-                        <strong id="valuationMedian">
-                            —
-                        </strong>
-
-                    </div>
-
-
-                    <div class="valuation-point high">
-
-                        <span>高估</span>
-
-                        <strong id="valuationHigh">
-                            —
-                        </strong>
-
-                    </div>
-
+                    <p class="valuation-note" id="valuationNote">未接入历史估值序列，不对估值高低作主观判断。</p>
                 </div>
-
-
-                <p class="valuation-note" id="valuationNote">
-
-                    暂无估值分析数据。
-
-                </p>
-
+                <div class="panel">
+                    <h3>可比公司与合理估值</h3>
+                    <p class="unavailable-state" id="valuationPeersStatus">暂无经过验证的可比公司样本和统一估值口径。</p>
+                    <p class="data-footnote">合理估值区间需要明确盈利预测、可比公司筛选、估值方法和假设，当前不生成虚构目标价。</p>
+                </div>
             </div>
-
         </section>
-
-
-
-        <!-- =====================================================
-         行业
-    ====================================================== -->
 
         <section id="industry" class="research-section">
-
-            <div class="section-heading">
-
-                <div>
-
-                    <span>INDUSTRY</span>
-
-                    <h2>行业与竞争格局</h2>
-
-                </div>
-
-            </div>
-
-
+            <div class="section-heading"><div><span>INDUSTRY</span><h2>行业与竞争格局</h2></div></div>
             <div class="industry-layout">
-
-
                 <div class="panel">
-
-                    <h3>
-                        所属行业
-                    </h3>
-
-
-                    <div class="industry-main">
-
-                        <strong id="detailIndustry">
-                            —
-                        </strong>
-
-                        <span id="industryPath">
-                            —
-                        </span>
-
-                    </div>
-
-
-                    <p id="industryDescription">
-                        暂无行业分析。
-                    </p>
-
+                    <h3>官方行业分类</h3>
+                    <div class="industry-main"><strong id="detailIndustry">—</strong><span id="industryPath">—</span></div>
+                    <p id="industryDescription">仅展示已获取的行业分类信息；行业地位分析尚未接入。</p>
                 </div>
-
-
                 <div class="panel">
-
-                    <h3>
-                        行业排名
-                    </h3>
-
-
+                    <h3>行业研究状态</h3>
                     <div class="rank-list">
-
-                        <div>
-                            <span>营业收入</span>
-                            <strong id="rankRevenue">—</strong>
-                        </div>
-
-                        <div>
-                            <span>净利润</span>
-                            <strong id="rankProfit">—</strong>
-                        </div>
-
-                        <div>
-                            <span>ROE</span>
-                            <strong id="rankROE">—</strong>
-                        </div>
-
-                        <div>
-                            <span>综合排名</span>
-                            <strong id="rankOverall">—</strong>
-                        </div>
-
+                        <div><span>行业排名</span><strong id="industryRank">暂无数据</strong></div>
+                        <div><span>市场地位</span><strong id="industryPosition">暂无数据</strong></div>
+                        <div><span>盈利能力比较</span><strong id="industryProfitability">暂无数据</strong></div>
+                        <div><span>竞争壁垒</span><strong id="industryMoat">暂无数据</strong></div>
                     </div>
-
                 </div>
-
             </div>
-
-
             <div class="panel">
-
-                <h3>
-                    竞争对手
-                </h3>
-
-
-                <div class="competitor-grid" id="competitorGrid">
-
-                    <div>
-                        <strong>—</strong>
-                        <span>—</span>
-                    </div>
-
-                </div>
-
+                <h3>竞争对手</h3>
+                <p class="unavailable-state" id="competitorGrid">尚未接入经过验证的同行公司名单及可比数据。</p>
             </div>
-
         </section>
-
-
-
-        <!-- =====================================================
-         技术
-    ====================================================== -->
 
         <section id="technical" class="research-section">
 
@@ -1491,9 +1093,7 @@
 
                 </div>
 
-                <span class="ai-badge">
-                    ✦ AI MODEL
-                </span>
+                <span class="ai-badge">研究服务状态：未接入</span>
 
             </div>
 
@@ -1607,6 +1207,15 @@
 
 
 
+            <div class="panel ai-forecast-panel">
+                <div class="panel-title-row"><h3>未来三年盈利预测与估值情景</h3><span id="aiForecastStatus">模型服务未接入</span></div>
+                <p class="unavailable-state">当前没有经过模型生成并留存依据的 2027—2029 年营收、净利润预测；不展示虚构预测值。</p>
+                <div class="table-scroll">
+                    <table><thead><tr><th>预测年度</th><th>营收预测</th><th>归母净利润</th><th>扣非归母净利润</th><th>估值假设</th><th>数据类型</th></tr></thead>
+                    <tbody id="aiForecastTableBody"><tr><td colspan="6">暂无模型预测数据</td></tr></tbody></table>
+                </div>
+            </div>
+
             <div class="ai-analysis-grid">
 
 
@@ -1701,6 +1310,25 @@
                 <button onclick="navigatePage('research')">
                     ✦ 开始 AI 深度研究
                 </button>
+            </div>
+        </section>
+        <section id="data-quality" class="research-section">
+            <div class="section-heading"><div><span>DATA QUALITY</span><h2>数据质量与来源</h2></div></div>
+            <div class="panel">
+                <p id="dataQualitySummary">数据加载后将在此展示各数据域的来源、报告期、采集时间和可用状态。</p>
+                <div class="table-scroll">
+                    <table><thead><tr><th>数据域</th><th>数据来源</th><th>报告期 / 行情时间</th><th>采集时间</th><th>状态与限制</th></tr></thead>
+                    <tbody id="dataQualityTableBody"><tr><td colspan="5">等待数据加载</td></tr></tbody></table>
+                </div>
+            </div>
+            <div class="panel data-quality-rules">
+                <h3>口径说明</h3>
+                <ul>
+                    <li>真实披露数据、供应商计算值与模型预测必须区分。</li>
+                    <li>报告期不等于公告日；缺少公告日的数据不能视为严格 PIT 数据。</li>
+                    <li>缺失值显示为“—”，不以 0 或默认分数替代。</li>
+                    <li>同比只在相同报告期、相同报表类型且上年基数有效时计算。</li>
+                </ul>
             </div>
         </section>
     </main>
