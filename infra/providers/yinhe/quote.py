@@ -155,9 +155,14 @@ class YinheQuote:
         # 5. 一次批量获取股本
         # =====================================================
 
-        equity_structures = self.gateway.equity_structure.fetch_equity_structures(
-            normalized_symbols
-        )
+        # 股本数据只用于市值、换手率等扩展字段，不应阻断基础行情。
+        try:
+            equity_structures = self.gateway.equity_structure.fetch_equity_structures(
+                normalized_symbols
+            )
+        except Exception as exc:
+            print(f"[银河行情] 获取股本数据失败，基础价格行情继续返回：{exc}")
+            equity_structures = []
 
         # list[EquityStructure]
         # 转换成：
@@ -183,10 +188,6 @@ class YinheQuote:
                 continue
 
             equity = equity_map.get(symbol)
-            
-            if not equity:
-                print(f"[银河行情] 无股本数据：{symbol}")
-                continue
 
             try:
                 quote = self._build_quote(
@@ -419,8 +420,8 @@ class YinheQuote:
         # 股本
         # =====================================================
 
-        total_shares = equity.total_shares
-        float_shares = equity.float_shares
+        total_shares = equity.total_shares if equity is not None else None
+        float_shares = equity.float_shares if equity is not None else None
 
         # =====================================================
         # 总市值
