@@ -167,15 +167,6 @@ app.mount(
 )
 
 app.mount(
-    "/document",
-    StaticFiles(
-        directory=FRONTEND_DIR / "document",
-        html=True,
-    ),
-    name="document",
-)
-
-app.mount(
     "/tools",
     StaticFiles(
         directory=FRONTEND_DIR / "tools",
