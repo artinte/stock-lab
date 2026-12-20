@@ -53,16 +53,15 @@ class IndustryPerformanceService:
     6. 查询历史数据
     7. 计算区间表现
 
-    支持三种行情模式：
+    支持两种数据模式：
 
         real
-            使用真实股票行情。
+            使用已配置 Provider 的真实股票行情。
 
         mock
-            使用模拟股票行情。
+            仅用于显式启用的开发/测试场景。
 
-        auto
-            真实行情失败后自动使用 Mock。
+    auto 为兼容旧配置保留，行为与 real 相同；真实数据失败时不伪造行情。
 
     数据链路：
 
@@ -97,7 +96,7 @@ class IndustryPerformanceService:
         self,
         manager: DataManager,
         cache_dir: str | Path = "data/industry",
-        mode: str = "mock",
+        mode: str = "real",
     ) -> None:
         """
         初始化行业行情表现服务。
@@ -119,7 +118,7 @@ class IndustryPerformanceService:
                         使用 Mock 行情。
 
                     auto
-                        优先真实行情，失败后使用 Mock。
+                        兼容旧配置，行为与 real 相同。
         """
 
         self.data_manager = manager
@@ -410,27 +409,9 @@ class IndustryPerformanceService:
         if not stocks:
             return []
 
-        if self.mode == "mock":
-            return self._fetch_mock_quotes(stocks)
-
-        if self.mode == "real":
-            return self.data_manager.stock.get_quotes(stocks)
-
-        try:
-            quotes = self.data_manager.stock.get_quotes(stocks)
-
-            if quotes:
-                return quotes
-
-            print("[行业行情] 真实行情无数据，切换 Mock。")
-
-        except Exception as exc:
-            print(
-                f"[行业行情] 真实行情失败，"
-                f"切换 Mock：{exc}"
-            )
-
-        return self._fetch_mock_quotes(stocks)
+        # Mock 只能通过显式 mode="mock" 启用，绝不作为真实数据失败后的回退。
+        # auto 为兼容旧配置保留，但与 real 一样只读取已配置的数据 Provider。
+        return self.data_manager.stock.get_quotes(stocks)
 
     # ------------------------------------------------------------------
     # Mock Quote
