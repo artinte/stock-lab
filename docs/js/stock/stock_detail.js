@@ -565,63 +565,54 @@ async function loadIntradayVolume() {
 ========================================================= */
 
 async function loadKline(
-    interval = "1d"
+    period = "day"
 ) {
 
-    const chart =
-        document.getElementById(
-            "chartContainer"
-        );
+    const chart = document.getElementById("chartContainer");
+    const isIntraday = period === "minute";
+    const intervalMap = {
+        day: "1d",
+        week: "1w",
+        month: "1M",
+        minute: "1m"
+    };
+    const interval = intervalMap[period] || period;
+    const limit = isIntraday ? 5000 : 120;
 
     try {
-
-        chart.innerHTML =
-            `<div class="data-loading">
-                正在加载K线数据...
-             </div>`;
+        chart.innerHTML = `<div class="data-loading">正在加载行情数据...</div>`;
 
         const result = await requestAPI(
             `/api/kline/${encodeURIComponent(currentSymbol)}` +
-            `?interval=${encodeURIComponent(interval)}` +
-            `&limit=120`
+            `?interval=${encodeURIComponent(interval)}&limit=${limit}`
         );
 
         if (!result || result.success === false) {
-
-            throw new Error(
-                result?.message || "K线数据不可用"
-            );
-
+            throw new Error(result?.message || "K线数据不可用");
         }
 
-        const data =
-            result.data ?? [];
+        let data = Array.isArray(result.data) ? result.data : [];
+        if (isIntraday && data.length) {
+            const latestTimestamp = data
+                .map(item => String(item.timestamp || item.datetime || item.time || ""))
+                .filter(Boolean)
+                .sort()
+                .pop();
+            const latestTradeDate = latestTimestamp.slice(0, 10);
+            data = data.filter(item =>
+                String(item.timestamp || item.datetime || item.time || "").slice(0, 10) === latestTradeDate
+            );
+        }
 
         if (!data.length) {
-
-            throw new Error(
-                "暂无K线数据"
-            );
-
+            throw new Error("暂无K线数据");
         }
 
-        renderKline(data);
-
+        renderKline(data, { intraday: isIntraday });
+    } catch (error) {
+        console.warn("K线加载失败:", error);
+        chart.innerHTML = `<div class="empty-state">暂无行情数据：${escapeHTML(error.message)}</div>`;
     }
-    catch (error) {
-
-        console.warn(
-            "K线加载失败:",
-            error
-        );
-
-        chart.innerHTML =
-            `<div class="empty-state">
-                暂无K线数据
-             </div>`;
-
-    }
-
 }
 
 
@@ -630,7 +621,7 @@ async function loadKline(
    K线显示
 ========================================================= */
 
-function renderKline(data) {
+function renderKline(data, options = {}) {
 
     const chartContainer =
         document.getElementById(
@@ -692,9 +683,9 @@ function renderKline(data) {
     const dates =
         sortedData.map(
             item =>
-                formatKlineTime(
-                    item.timestamp
-                )
+                options.intraday
+                    ? formatIntradayAxisTime(item.timestamp || item.datetime || item.time)
+                    : formatKlineTime(item.timestamp)
         );
 
 
@@ -735,6 +726,7 @@ function renderKline(data) {
 
     const ma5Data = movingAverage(5);
     const ma20Data = movingAverage(20);
+    const ma60Data = movingAverage(60);
 
     /*
      * 成交量
@@ -841,6 +833,11 @@ function renderKline(data) {
                         <div>
                             MA20：
                             ${formatNumber(ma20Data[index])}
+                        </div>
+
+                        <div>
+                            MA60：
+                            ${formatNumber(ma60Data[index])}
                         </div>
 
                         <div>
@@ -1038,6 +1035,18 @@ function renderKline(data) {
             },
 
             {
+                name: "MA60",
+                type: "line",
+                data: ma60Data,
+                smooth: false,
+                showSymbol: false,
+                connectNulls: false,
+                lineStyle: { width: 1.8, color: "#8b5cf6" },
+                itemStyle: { color: "#8b5cf6" },
+                z: 3
+            },
+
+            {
                 name: "成交量",
 
                 type: "bar",
@@ -1085,6 +1094,7 @@ function renderKline(data) {
         const latestIndex = sortedData.length - 1;
         setText("ma5", ma5Data[latestIndex] == null ? "—" : Number(ma5Data[latestIndex]).toFixed(2));
         setText("ma20", ma20Data[latestIndex] == null ? "—" : Number(ma20Data[latestIndex]).toFixed(2));
+        setText("ma60", ma60Data[latestIndex] == null ? "—" : Number(ma60Data[latestIndex]).toFixed(2));
 
         setText(
             "ma60",
@@ -1127,6 +1137,18 @@ function formatKlineTime(timestamp) {
         ).padStart(2, "0");
 
     return `${year}-${month}-${day}`;
+}
+
+
+function formatIntradayAxisTime(timestamp) {
+    if (!timestamp) return "";
+    const raw = String(timestamp);
+    const match = raw.match(/[T ](\\d{2}:\\d{2})/);
+    if (match) return match[1];
+    const date = new Date(timestamp);
+    return Number.isNaN(date.getTime())
+        ? raw
+        : date.toLocaleTimeString("zh-CN", { hour: "2-digit", minute: "2-digit", hour12: false });
 }
 
 
