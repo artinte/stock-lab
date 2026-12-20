@@ -718,6 +718,25 @@ function renderKline(data) {
 
 
     /*
+     * 移动平均线：基于当前图表周期的收盘价计算。
+     * 日 K 图中即为 MA5（5日线）和 MA20（20日线）。
+     */
+    const closes = sortedData.map(item => {
+        const close = Number(item.close);
+        return Number.isFinite(close) ? close : null;
+    });
+
+    const movingAverage = period => closes.map((_, index) => {
+        if (index + 1 < period) return null;
+        const window = closes.slice(index - period + 1, index + 1);
+        if (window.some(value => value === null)) return null;
+        return Number((window.reduce((sum, value) => sum + value, 0) / period).toFixed(4));
+    });
+
+    const ma5Data = movingAverage(5);
+    const ma20Data = movingAverage(20);
+
+    /*
      * 成交量
      */
 
@@ -812,6 +831,16 @@ function renderKline(data) {
                         <div>
                             收盘：
                             ${formatNumber(item.close)}
+                        </div>
+
+                        <div>
+                            MA5：
+                            ${formatNumber(ma5Data[index])}
+                        </div>
+
+                        <div>
+                            MA20：
+                            ${formatNumber(ma20Data[index])}
                         </div>
 
                         <div>
@@ -985,6 +1014,30 @@ function renderKline(data) {
             },
 
             {
+                name: "MA5",
+                type: "line",
+                data: ma5Data,
+                smooth: false,
+                showSymbol: false,
+                connectNulls: false,
+                lineStyle: { width: 1.8, color: "#f59e0b" },
+                itemStyle: { color: "#f59e0b" },
+                z: 3
+            },
+
+            {
+                name: "MA20",
+                type: "line",
+                data: ma20Data,
+                smooth: false,
+                showSymbol: false,
+                connectNulls: false,
+                lineStyle: { width: 1.8, color: "#2563eb" },
+                itemStyle: { color: "#2563eb" },
+                z: 3
+            },
+
+            {
                 name: "成交量",
 
                 type: "bar",
@@ -1029,15 +1082,9 @@ function renderKline(data) {
 
     if (latest) {
 
-        setText(
-            "ma5",
-            "-"
-        );
-
-        setText(
-            "ma20",
-            "-"
-        );
+        const latestIndex = sortedData.length - 1;
+        setText("ma5", ma5Data[latestIndex] == null ? "—" : Number(ma5Data[latestIndex]).toFixed(2));
+        setText("ma20", ma20Data[latestIndex] == null ? "—" : Number(ma20Data[latestIndex]).toFixed(2));
 
         setText(
             "ma60",
