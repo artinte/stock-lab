@@ -2456,3 +2456,143 @@ body {
     }
 
 }
+
+/* =========================================================
+   Research workspace: data status and provenance
+========================================================= */
+
+.data-status-panel {
+    padding: 22px;
+    min-width: 0;
+}
+
+.data-status-pill {
+    display: inline-flex;
+    align-items: center;
+    border: 1px solid var(--stock-border);
+    border-radius: 999px;
+    padding: 5px 10px;
+    color: var(--stock-muted);
+    font-size: 11px;
+    white-space: nowrap;
+}
+
+.data-status-list {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 16px 20px;
+    margin-top: 22px;
+}
+
+.data-status-list div {
+    min-width: 0;
+}
+
+.data-status-list span,
+.data-status-list strong {
+    display: block;
+}
+
+.data-status-list span {
+    color: var(--stock-muted);
+    font-size: 11px;
+}
+
+.data-status-list strong {
+    margin-top: 6px;
+    overflow-wrap: anywhere;
+    font-size: 14px;
+    font-weight: 650;
+}
+
+.data-status-note,
+.data-footnote,
+.section-meta {
+    color: var(--stock-muted);
+    font-size: 12px;
+    line-height: 1.7;
+}
+
+.data-status-note {
+    margin: 18px 0 0;
+    padding-top: 14px;
+    border-top: 1px solid var(--stock-border);
+}
+
+.section-meta {
+    text-align: right;
+}
+
+.financial-cards {
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+}
+
+.financial-card {
+    min-width: 0;
+}
+
+.financial-card strong {
+    overflow-wrap: anywhere;
+}
+
+.unavailable-state {
+    margin: 14px 0;
+    padding: 14px 16px;
+    border: 1px dashed var(--stock-border);
+    border-radius: 8px;
+    color: var(--stock-muted);
+    background: #fafafa;
+    font-size: 13px;
+    line-height: 1.8;
+}
+
+.valuation-research-grid {
+    align-items: stretch;
+}
+
+.valuation-research-grid > .panel {
+    min-width: 0;
+    padding: 22px;
+}
+
+.ai-forecast-panel {
+    margin-bottom: 14px;
+    padding: 22px;
+}
+
+.ai-forecast-panel .table-scroll {
+    margin-top: 14px;
+}
+
+.data-quality-rules {
+    margin-top: 14px;
+    padding: 22px;
+}
+
+.data-quality-rules li {
+    margin: 8px 0;
+    color: var(--stock-muted);
+    font-size: 13px;
+    line-height: 1.7;
+}
+
+#data-quality .table-scroll table {
+    min-width: 760px;
+}
+
+@media (max-width: 900px) {
+    .financial-cards {
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+    }
+}
+
+@media (max-width: 600px) {
+    .data-status-list,
+    .financial-cards {
+        grid-template-columns: 1fr;
+    }
+
+    .section-meta {
+        text-align: left;
+    }
+}
