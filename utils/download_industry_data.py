@@ -160,8 +160,10 @@ def get_csindex_industry_data(
         else:
             print("本地未检测到本月数据，开始启动线上下载...")
 
-        # 【核心改动】：使用线程池把同步的 Playwright 隔离到子线程执行，避免触发 asyncio 事件循环冲突
-        with concurrent.futures.ThreadPoolExecutor() as executor:
+        # Windows 下，线程中的 asyncio 默认可能使用 SelectorEventLoop，
+        # 而 Playwright 启动浏览器需要创建子进程；SelectorEventLoop 不支持该操作。
+        # 使用独立进程运行同步 Playwright，避免影响 Uvicorn 主进程及其事件循环。
+        with concurrent.futures.ProcessPoolExecutor(max_workers=1) as executor:
             future = executor.submit(download_csindex_industry_data, download_dir)
             file_path = future.result()
 
