@@ -1208,11 +1208,12 @@ function renderFinancial(data) {
     const tbody = document.getElementById("financialTableBody");
     if (tbody) {
         if (!rows.length) {
-            tbody.innerHTML = '<tr><td colspan="9">暂无财务历史记录</td></tr>';
+            tbody.innerHTML = '<tr><td colspan="10">暂无财务历史记录</td></tr>';
         } else {
             tbody.innerHTML = rows.slice().reverse().map(row => `
                 <tr>
                     <td>${escapeHTML(row.period || row.report_date || "—")}</td>
+                    <td>${escapeHTML(row.announcement_date || "—")}</td>
                     <td>${formatAmount(row.revenue)}</td>
                     <td>${formatPercent(row.revenue_growth)}</td>
                     <td>${formatAmount(row.profit)}</td>
@@ -1246,7 +1247,7 @@ function renderFinancial(data) {
         source,
         reportDate,
         fetchedAt,
-        rows.length ? `可用：${rows.length} 个报告期` : "未返回历史记录"
+        rows.length ? `财报原始字段 + 服务端派生指标；${rows.length} 个报告期` : "未返回历史记录"
     );
     renderDataQuality();
 }
