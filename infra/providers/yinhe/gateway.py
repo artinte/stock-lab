@@ -3,6 +3,7 @@ from __future__ import annotations
 import datetime
 import linecache
 import os
+import threading
 import traceback
 from typing import Any, Optional
 
@@ -123,6 +124,9 @@ class YinheGateway(StockDataGateway):
         self.config = config or {}
 
         self._started = False
+
+        # AmazingData 的本地数据查询共用底层数据库，串行化 K 线查询。
+        self._market_data_lock = threading.RLock()
 
         self.user = ""
         self.host = ""

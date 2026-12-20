@@ -229,14 +229,15 @@ class YinheKline:
         )
 
         try:
-            kline_dict = (
-                self.gateway.market_data.query_kline(
+            # 页面可能同时请求日 K、分时和估值；这些请求最终会并发进入
+            # AmazingData 的本地数据库。使用网关级共享锁串行化查询。
+            with self.gateway._market_data_lock:
+                kline_dict = self.gateway.market_data.query_kline(
                     symbols,
                     period=period,
                     begin_date=int(begin_date),
                     end_date=int(end_date),
                 )
-            )
 
         except Exception as exc:
             print(
