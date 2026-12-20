@@ -1,19 +1,18 @@
-"""股票量化基础设施入口。"""
+"""股票量化基础设施入口。
+
+Provider 采用按需加载，避免导入基础模块时强制依赖所有第三方 SDK。
+"""
 
 from .data_manager import DataManager
-from .registry import GatewayRegistry, CryptoGatewayRegistry, ForexGatewayRegistry
-
-# 显式加载内置股票 Provider，使其注册行为可预测。
-from .providers.akshare.gateway import AkShareGateway
-from .providers.yinhe.gateway import YinheGateway
-from .providers.tencent.gateway import TencentGateway
+from .registry import (
+    GatewayRegistry,
+    CryptoGatewayRegistry,
+    ForexGatewayRegistry,
+)
 
 __all__ = [
     "DataManager",
     "GatewayRegistry",
     "CryptoGatewayRegistry",
     "ForexGatewayRegistry",
-    "AkShareGateway",
-    "YinheGateway",
-    "TencentGateway",
 ]
