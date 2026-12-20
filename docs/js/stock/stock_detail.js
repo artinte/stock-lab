@@ -1097,11 +1097,6 @@ function renderKline(data, options = {}) {
         setText("ma60", ma60Data[latestIndex] == null ? "—" : Number(ma60Data[latestIndex]).toFixed(2));
 
         setText(
-            "ma60",
-            "-"
-        );
-
-        setText(
             "rsi",
             "-"
         );
