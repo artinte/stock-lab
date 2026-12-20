@@ -41,9 +41,10 @@ document.addEventListener("DOMContentLoaded", () => {
     loadKline();
     loadIntradayVolume();
     loadIndustry();
+    loadValuation();
 
-    // 财务、估值、技术指标、资讯、公告和 AI 研究暂缓请求。
-    // 等基础行情链路稳定后，再逐项接入真实数据。
+    // 财务报表、技术指标、资讯、公告和 AI 研究暂缓请求。
+    // 估值使用银河行情与财务数据，由后端 ValuationAnalyzer 计算。
 
 });
 
