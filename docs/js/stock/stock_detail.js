@@ -483,18 +483,8 @@ async function loadQuote() {
         // 52 周区间
         // ============================================================
 
-        if (
-            quote.year_low !== undefined ||
-            quote.year_high !== undefined
-        ) {
-
-            updateYearRange(
-                quote.year_low,
-                quote.year_high,
-                quote.last_price
-            );
-
-        }
+        // 52 周区间从银河日 K 线计算，避免依赖行情接口未必返回的 year_low/year_high。
+        loadYearRange(quote.last_price);
 
     } catch (error) {
 
@@ -2182,6 +2172,60 @@ function bindPeriodButtons() {
 /* =========================================================
    52周区间
 ========================================================= */
+
+async function loadYearRange(currentPrice) {
+    try {
+        const result = await requestAPI(
+            `/api/kline/${encodeURIComponent(currentSymbol)}?interval=1d&limit=400`
+        );
+
+        if (!result || result.success === false) {
+            throw new Error(result?.message || "日K线数据不可用");
+        }
+
+        const data = result.data ?? [];
+        if (!Array.isArray(data) || data.length === 0) {
+            throw new Error("暂无日K线数据");
+        }
+
+        const cutoff = new Date();
+        cutoff.setDate(cutoff.getDate() - 365);
+
+        const rangeData = data.filter(item => {
+            const date = new Date(item.timestamp);
+            return !Number.isNaN(date.getTime()) &&
+                date >= cutoff &&
+                Number.isFinite(Number(item.low)) &&
+                Number.isFinite(Number(item.high));
+        });
+
+        if (rangeData.length === 0) {
+            throw new Error("最近52周没有有效日K线");
+        }
+
+        const low = Math.min(...rangeData.map(item => Number(item.low)));
+        const high = Math.max(...rangeData.map(item => Number(item.high)));
+
+        updateYearRange(low, high, currentPrice);
+
+        const description = document.getElementById("yearRangeDescription");
+        if (description) {
+            const oldest = new Date(rangeData[0].timestamp);
+            const coverage = oldest.toLocaleDateString("zh-CN");
+            description.textContent = rangeData.length < 200
+                ? `区间按可用日K线计算（覆盖自 ${coverage}），上市不足或数据不完整时不代表完整52周`
+                : `基于银河日K线最近约52周计算`;
+        }
+    } catch (error) {
+        console.warn("52周区间加载失败:", error);
+        setText("yearLow", "—");
+        setText("yearHigh", "—");
+        setText("yearCurrent", `当前 ${formatNumber(currentPrice)}`);
+        setText("yearRangeDescription", "52周区间数据暂不可用");
+        const progress = document.getElementById("yearRangeProgress");
+        if (progress) progress.style.width = "0%";
+    }
+}
 
 function updateYearRange(
     low,
