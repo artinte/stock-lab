@@ -431,3 +431,47 @@ def get_stocks_by_codes(symbols: list[str]) -> list[dict[str, str]]:
         for code in map(_normalize_stock_code, symbols)
         if code in rows_by_code
     ]
+
+
+
+def get_fourth_level_peer_stocks(
+    stock: Union[str, int],
+) -> tuple[list[dict[str, str]], list[str]]:
+    """
+    获取与指定股票四级行业完整分类路径一致的其他股票。
+
+    匹配条件为一级、二级、三级、四级行业名称全部一致，
+    并排除股票自身。这里只生成同行候选，不代表已验证的业务竞争关系。
+    """
+    code = _normalize_stock_code(stock)
+    df = _get_cached_data()
+
+    matched_stock = df[df["code"] == code]
+    if matched_stock.empty:
+        return [], []
+
+    row = matched_stock.iloc[0]
+    levels = [str(row.get(f"l{level}", "")).strip() for level in range(1, 5)]
+    if not all(levels):
+        return [], levels
+
+    mask = pd.Series(True, index=df.index)
+    for level, value in enumerate(levels, start=1):
+        mask &= df[f"l{level}"].eq(value)
+
+    peers = df.loc[mask].drop_duplicates(subset=["code"])
+    rows = [
+        {
+            "symbol": str(peer["code"]),
+            "name": str(peer["name"]),
+            "industry_level_1": str(peer.get("l1", "")),
+            "industry_level_2": str(peer.get("l2", "")),
+            "industry_level_3": str(peer.get("l3", "")),
+            "industry_level_4": str(peer.get("l4", "")),
+            "industry_standard": IndustryStandard.CSI.value,
+            "source": "中证指数",
+        }
+        for _, peer in peers.iterrows()
+        if str(peer["code"]) != code
+    ]
+    return rows, levels

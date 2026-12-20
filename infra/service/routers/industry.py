@@ -6,6 +6,7 @@ from infra.service import app_state
 from utils.stock_industry_classification import (
     get_all_industries,
     get_category_stocks,
+    get_fourth_level_peer_stocks,
     get_stocks_by_codes,
 )
 
@@ -13,6 +14,25 @@ router = APIRouter(
     prefix="/api/industry",
     tags=["Industry"],
 )
+
+
+@router.get("/peers/{symbol}")
+def get_fourth_level_peers(symbol: str):
+    """获取与指定股票四级行业完整分类路径一致的同行候选。"""
+    try:
+        rows, levels = get_fourth_level_peer_stocks(symbol)
+        return {
+            "success": True,
+            "symbol": symbol,
+            "classification_path": levels,
+            "level": 4,
+            "count": len(rows),
+            "data": rows,
+            "source": "中证指数行业分类",
+            "note": "同分类公司仅为同行候选，不代表已验证的直接竞争关系。",
+        }
+    except Exception as exc:
+        raise HTTPException(status_code=500, detail=str(exc)) from exc
 
 
 @router.get("/stocks")

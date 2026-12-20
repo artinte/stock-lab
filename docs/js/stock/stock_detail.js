@@ -1396,6 +1396,7 @@ async function loadIndustry() {
 
 
         renderIndustry(data);
+        await loadIndustryPeers();
 
     }
     catch (error) {
@@ -1407,6 +1408,41 @@ async function loadIndustry() {
 }
 
 
+
+async function loadIndustryPeers() {
+    const container = document.getElementById("competitorGrid");
+    if (!container) return;
+
+    try {
+        const result = await requestAPI(
+            `/api/industry/peers/${encodeURIComponent(currentSymbol)}`
+        );
+        if (!result || result.success === false) {
+            throw new Error(result?.detail || result?.message || "同行候选数据不可用");
+        }
+
+        const peers = Array.isArray(result.data) ? result.data : [];
+        const path = Array.isArray(result.classification_path)
+            ? result.classification_path.join(" / ")
+            : "";
+
+        if (!peers.length) {
+            container.textContent = path
+                ? `四级分类：${path}。当前分类下暂无其他上市公司。`
+                : "暂无完整四级行业分类，无法匹配同行候选。";
+            return;
+        }
+
+        container.innerHTML =
+            `按完整四级分类路径匹配：${escapeHTML(path)}。共 ${peers.length} 家同行候选；分类相同不代表已验证的直接竞争关系。 ` +
+            peers.map(peer =>
+                `<a href="detail.html?symbol=${encodeURIComponent(peer.symbol)}">${escapeHTML(peer.name)}（${escapeHTML(peer.symbol)}）</a>`
+            ).join("、");
+    } catch (error) {
+        console.warn("同行候选加载失败:", error);
+        container.textContent = `同行候选加载失败：${error.message}`;
+    }
+}
 
 /* =========================================================
    行业显示
