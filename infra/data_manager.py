@@ -104,8 +104,8 @@ class DataManager:
 
     @classmethod
     def available_providers(cls) -> list[str]:
-        """返回已注册的股票数据源名称。"""
-        return GatewayRegistry.names()
+        """返回代码中配置的股票 Provider 名称（不代表凭据或 SDK 已就绪）。"""
+        return sorted(cls.STOCK_PROVIDER_MODULES)
 
     @classmethod
     def available_crypto_providers(cls) -> list[str]:
