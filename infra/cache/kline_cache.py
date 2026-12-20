@@ -385,6 +385,28 @@ class KlineCache:
                 )
                 """)
 
+            # 兼容旧版缓存表：旧表可能没有联合主键。
+            # 同一股票、周期、时间只保留最后写入的一条记录，
+            # 不影响其他交易日的历史 K 线。
+            connection.execute("""
+                DELETE FROM kline
+                WHERE rowid NOT IN (
+                    SELECT MAX(rowid)
+                    FROM kline
+                    GROUP BY symbol, interval, timestamp
+                )
+                """)
+
+            connection.execute("""
+                CREATE UNIQUE INDEX IF NOT EXISTS
+                uq_kline_symbol_interval_timestamp
+                ON kline (
+                    symbol,
+                    interval,
+                    timestamp
+                )
+                """)
+
             connection.execute("""
                 CREATE INDEX IF NOT EXISTS
                 idx_kline_symbol_interval_timestamp
