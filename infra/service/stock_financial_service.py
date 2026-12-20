@@ -103,8 +103,15 @@ class StockFinancialService:
     ) -> dict[str, Any]:
 
         income = self._latest(incomes)
-        balance = self._latest(balances)
-        cash_flow = self._latest(cash_flows)
+        report_date = self._report_date(income)
+        balance = next(
+            (item for item in balances or [] if self._report_date(item) == report_date),
+            None,
+        )
+        cash_flow = next(
+            (item for item in cash_flows or [] if self._report_date(item) == report_date),
+            None,
+        )
 
         revenue = self._number(getattr(income, "revenue", None))
         profit = self._number(getattr(income, "net_profit_attributable", None))
