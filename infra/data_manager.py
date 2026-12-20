@@ -2,7 +2,7 @@ from __future__ import annotations
 
 from typing import Optional
 
-from infra.registry import GatewayRegistry, CryptoGatewayRegistry
+from infra.registry import GatewayRegistry, CryptoGatewayRegistry, ForexGatewayRegistry
 from infra.gateways.crypto_data import CryptoDataGateway
 from infra.gateways.forex_data import ForexDataGateway
 from infra.gateways.stock_data import StockDataGateway
@@ -46,7 +46,7 @@ class DataManager:
         self.forex = None
         if forex_provider_name:
             self.forex_provider = forex_provider_name.strip().lower()
-            forex_gateway: ForexDataGateway = GatewayRegistry.create(
+            forex_gateway: ForexDataGateway = ForexGatewayRegistry.create(
                 self.forex_provider,
                 self.config,
             )
