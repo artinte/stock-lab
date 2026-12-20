@@ -579,12 +579,32 @@ async function loadKline(
     const interval = intervalMap[period] || period;
     const limit = isIntraday ? 5000 : 120;
 
+    // 分时不能只查自然日当天：周末、节假日没有交易数据。
+    // 向前查询 10 个自然日，再从返回结果中筛选最新交易日。
+    const query = new URLSearchParams({
+        interval,
+        limit: String(limit)
+    });
+
+    if (isIntraday) {
+        const endTime = new Date();
+        const startTime = new Date(endTime.getTime() - 10 * 24 * 60 * 60 * 1000);
+        const toLocalDateTime = date => {
+            const pad = value => String(value).padStart(2, "0");
+            return (
+                `${date.getFullYear()}-${pad(date.getMonth() + 1)}-${pad(date.getDate())}T` +
+                `${pad(date.getHours())}:${pad(date.getMinutes())}:${pad(date.getSeconds())}`
+            );
+        };
+        query.set("start_time", toLocalDateTime(startTime));
+        query.set("end_time", toLocalDateTime(endTime));
+    }
+
     try {
         chart.innerHTML = `<div class="data-loading">正在加载行情数据...</div>`;
 
         const result = await requestAPI(
-            `/api/kline/${encodeURIComponent(currentSymbol)}` +
-            `?interval=${encodeURIComponent(interval)}&limit=${limit}`
+            `/api/kline/${encodeURIComponent(currentSymbol)}?${query.toString()}`
         );
 
         if (!result || result.success === false) {
