@@ -16,6 +16,7 @@ THS_Trans2DataFrame,
 )
 
 from common.constants import Interval
+from common.enums.quote_level import QuoteLevel
 from core.models.financial.balance_sheet import BalanceSheet
 from core.models.financial.cash_flow import CashFlow
 from core.models.financial.financial import Financial
@@ -212,6 +213,7 @@ class IFinDGateway(StockDataGateway):
     def fetch_quote(
         self,
         symbol: str,
+        level: Optional[QuoteLevel] = None,
     ) -> Quote:
         """
         获取单只股票实时行情。
@@ -293,6 +295,7 @@ class IFinDGateway(StockDataGateway):
     def fetch_quotes(
         self,
         symbols: list[str],
+        level: Optional[QuoteLevel] = None,
     ) -> list[Quote]:
         """
         批量获取实时行情。
