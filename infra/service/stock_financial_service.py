@@ -1,5 +1,6 @@
 from __future__ import annotations
 
+from datetime import datetime, timezone
 from typing import Any
 
 
@@ -49,8 +50,33 @@ class StockFinancialService:
             balance_sheets,
         )
 
+        gateway = getattr(self.manager, "gateway", None)
+        source = (
+            getattr(gateway, "display_name", None)
+            or getattr(gateway, "name", None)
+        )
+
+        limitations = []
+        if not any(
+            getattr(item, "net_profit_attributable_ex_non_recurring", None) is not None
+            for item in income_statements
+        ):
+            limitations.append("数据模型尚未提供独立的扣非归母净利润字段")
+        if not any(getattr(item, "roe", None) is not None for item in income_statements):
+            limitations.append("尚未接入公司披露的加权平均 ROE")
+        metadata = {
+            "source": source,
+            "fetched_at": datetime.now(timezone.utc).isoformat(timespec="seconds"),
+            "report_date": summary.get("report_date"),
+            "income_report_count": len(income_statements),
+            "balance_report_count": len(balance_sheets),
+            "cash_flow_report_count": len(cash_flows),
+            "limitations": limitations,
+        }
+
         return {
             "symbol": symbol,
+            "metadata": metadata,
             "summary": summary,
             "trend": trend,
             "profitability": profitability,
@@ -77,45 +103,87 @@ class StockFinancialService:
         cash_flow = self._latest(cash_flows)
 
         revenue = self._number(getattr(income, "revenue", None))
-
         profit = self._number(getattr(income, "net_profit_attributable", None))
-
+        adjusted_profit = self._number(
+            getattr(income, "net_profit_attributable_ex_non_recurring", None)
+        )
         operating_cash_flow = self._number(
             getattr(cash_flow, "operating_cash_flow", None)
         )
 
         net_assets = self._number(getattr(balance, "shareholders_equity", None))
-
         if net_assets is None:
             net_assets = self._number(getattr(balance, "total_equity", None))
 
         gross_profit = self._number(getattr(income, "gross_profit", None))
+        total_assets = self._number(getattr(balance, "total_assets", None))
+        total_liabilities = self._number(
+            getattr(balance, "total_liabilities", None)
+        )
 
-        net_margin = None
-
-        if revenue not in (None, 0) and profit is not None:
-            net_margin = profit / revenue * 100
-
-        gross_margin = None
-
-        if revenue not in (None, 0) and gross_profit is not None:
-            gross_margin = gross_profit / revenue * 100
+        net_margin = (
+            profit / revenue * 100
+            if revenue not in (None, 0) and profit is not None
+            else None
+        )
+        gross_margin = (
+            gross_profit / revenue * 100
+            if revenue not in (None, 0) and gross_profit is not None
+            else None
+        )
+        debt_ratio = (
+            total_liabilities / total_assets * 100
+            if total_assets not in (None, 0) and total_liabilities is not None
+            else None
+        )
 
         return {
             "report_date": self._report_date(income),
             "revenue": revenue,
-            "revenue_growth": None,
+            "revenue_growth": self._yoy_growth(incomes, income, "revenue"),
             "net_profit": profit,
-            "net_profit_growth": None,
+            "net_profit_growth": self._yoy_growth(
+                incomes, income, "net_profit_attributable"
+            ),
+            "net_profit_attributable_ex_non_recurring": adjusted_profit,
             "operating_cash_flow": operating_cash_flow,
             "net_assets": net_assets,
             "gross_margin": gross_margin,
             "net_margin": net_margin,
+            "debt_ratio": debt_ratio,
+            "roe": self._number(getattr(income, "roe", None)),
         }
 
     # =========================================================
     # Trend
     # =========================================================
+
+    @classmethod
+    def _yoy_growth(cls, reports, current, field: str) -> float | None:
+        if current is None:
+            return None
+
+        report_date = cls._report_date(current)
+        if not report_date or len(report_date) != 8 or not report_date.isdigit():
+            return None
+
+        previous_date = f"{int(report_date[:4]) - 1}{report_date[4:]}"
+        statement_type = getattr(current, "statement_type", None)
+        previous = next(
+            (
+                item for item in reports or []
+                if cls._report_date(item) == previous_date
+                and getattr(item, "statement_type", None) == statement_type
+            ),
+            None,
+        )
+
+        current_value = cls._number(getattr(current, field, None))
+        previous_value = cls._number(getattr(previous, field, None))
+        if current_value is None or previous_value is None or previous_value <= 0:
+            return None
+
+        return (current_value / previous_value - 1) * 100
 
     def _build_trend(
         self,
@@ -127,13 +195,11 @@ class StockFinancialService:
         income_map = {
             self._report_date(item): item for item in incomes if self._report_date(item)
         }
-
         balance_map = {
             self._report_date(item): item
             for item in balances
             if self._report_date(item)
         }
-
         cash_map = {
             self._report_date(item): item
             for item in cash_flows
@@ -141,72 +207,77 @@ class StockFinancialService:
         }
 
         dates = sorted(set(income_map) | set(balance_map) | set(cash_map))
-
         result = []
 
         for date in dates:
-
             income = income_map.get(date)
             balance = balance_map.get(date)
             cash_flow = cash_map.get(date)
 
             revenue = self._number(getattr(income, "revenue", None))
-
             profit = self._number(getattr(income, "net_profit_attributable", None))
-
+            adjusted_profit = self._number(
+                getattr(income, "net_profit_attributable_ex_non_recurring", None)
+            )
             gross_profit = self._number(getattr(income, "gross_profit", None))
-
             operating_profit = self._number(getattr(income, "operating_profit", None))
-
             operating_cash_flow = self._number(
                 getattr(cash_flow, "operating_cash_flow", None)
             )
 
             net_assets = self._number(getattr(balance, "shareholders_equity", None))
-
             if net_assets is None:
                 net_assets = self._number(getattr(balance, "total_equity", None))
 
             total_assets = self._number(getattr(balance, "total_assets", None))
-
             total_liabilities = self._number(
                 getattr(balance, "total_liabilities", None)
             )
 
-            gross_margin = None
-
-            if revenue not in (None, 0) and gross_profit is not None:
-                gross_margin = gross_profit / revenue * 100
-
-            net_margin = None
-
-            if revenue not in (None, 0) and profit is not None:
-                net_margin = profit / revenue * 100
-
-            operating_margin = None
-
-            if revenue not in (None, 0) and operating_profit is not None:
-                operating_margin = operating_profit / revenue * 100
-
-            debt_ratio = None
-
-            if total_assets not in (None, 0):
-                if total_liabilities is not None:
-                    debt_ratio = total_liabilities / total_assets * 100
+            gross_margin = (
+                gross_profit / revenue * 100
+                if revenue not in (None, 0) and gross_profit is not None
+                else None
+            )
+            net_margin = (
+                profit / revenue * 100
+                if revenue not in (None, 0) and profit is not None
+                else None
+            )
+            operating_margin = (
+                operating_profit / revenue * 100
+                if revenue not in (None, 0) and operating_profit is not None
+                else None
+            )
+            debt_ratio = (
+                total_liabilities / total_assets * 100
+                if total_assets not in (None, 0) and total_liabilities is not None
+                else None
+            )
 
             result.append(
                 {
                     "report_date": date,
                     "period": self._format_period(date),
                     "revenue": revenue,
+                    "revenue_growth": self._yoy_growth(
+                        incomes, income, "revenue"
+                    ),
                     "profit": profit,
+                    "net_profit_growth": self._yoy_growth(
+                        incomes, income, "net_profit_attributable"
+                    ),
+                    "net_profit_attributable_ex_non_recurring": adjusted_profit,
                     "operating_cash_flow": operating_cash_flow,
                     "net_assets": net_assets,
                     "gross_margin": gross_margin,
                     "net_margin": net_margin,
                     "operating_margin": operating_margin,
                     "debt_ratio": debt_ratio,
-                    "roe": None,
+                    "roe": self._number(getattr(income, "roe", None)),
+                    "statement_type": getattr(income, "statement_type", None),
+                    "report_type": getattr(income, "report_type", None),
+                    "announcement_date": getattr(income, "announcement_date", None),
                 }
             )
 
@@ -271,10 +342,8 @@ class StockFinancialService:
             if revenue not in (None, 0) and operating_profit is not None:
                 operating_margin = operating_profit / revenue * 100
 
-            roe = None
-
-            if equity not in (None, 0) and profit is not None:
-                roe = profit / equity * 100
+            # 只展示数据源明确提供的 ROE；不以期末权益比值冒充加权 ROE。
+            roe = self._number(getattr(income, "roe", None))
 
             roa = None
 
@@ -335,6 +404,11 @@ class StockFinancialService:
                     None,
                 )
             ),
+            "net_profit_attributable_ex_non_recurring": self._number(
+                getattr(item, "net_profit_attributable_ex_non_recurring", None)
+            ),
+            "announcement_date": getattr(item, "announcement_date", None),
+            "currency": getattr(item, "currency", None),
             "ebit": self._number(getattr(item, "ebit", None)),
             "ebitda": self._number(getattr(item, "ebitda", None)),
             "eps": self._number(getattr(item, "eps", None)),
