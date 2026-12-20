@@ -203,7 +203,7 @@ def get_financial(symbol: str):
     service = require_financial_service()
 
     try:
-        result = service.get_financial(symbol)
+        result = service.get_financial_data(symbol)
 
         if result is None:
             return failure(symbol)
@@ -242,10 +242,8 @@ def get_valuation(symbol: str):
 def get_industry(symbol: str):
     """获取股票行业研究数据。"""
 
-    data = require_data()
-
     try:
-        result = data.stock.get_industry(symbol)
+        result = get_stock_industry_category(symbol)
 
         if result is None:
             return failure(symbol)
@@ -326,21 +324,12 @@ def get_announcement(symbol: str):
 def get_ai(symbol: str):
     """获取股票 AI 研究结果。"""
 
-    data = require_data()
-
-    try:
-        result = data.stock.get_ai(symbol)
-
-        if result is None:
-            return failure(symbol)
-
-        return success(
-            symbol,
-            serialize(result),
-        )
-
-    except Exception as exc:
-        return failure(symbol, str(exc))
+    # 当前 StockManager 尚未接入 AI 研究服务。
+    # 明确返回未接入状态，避免把静态内容或模拟预测伪装成模型结果。
+    return failure(
+        symbol,
+        "AI 研究服务尚未接入，当前不提供三年盈利预测或估值情景。",
+    )
 
 
 @router.get("/stock/{symbol}/financial")
