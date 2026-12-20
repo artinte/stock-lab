@@ -39,6 +39,7 @@ document.addEventListener("DOMContentLoaded", () => {
     loadStock();
     loadQuote();
     loadKline();
+    loadIntradayVolume();
     loadIndustry();
 
     // 财务、估值、技术指标、资讯、公告和 AI 研究暂缓请求。
@@ -511,6 +512,61 @@ async function loadQuote() {
     }
 }
 
+
+
+/* =========================================================
+   分时成交量数据
+========================================================= */
+
+async function loadIntradayVolume() {
+    try {
+        const endTime = new Date();
+        const startTime = new Date(endTime.getTime() - 7 * 24 * 60 * 60 * 1000);
+        const toLocalDateTime = date => {
+            const pad = value => String(value).padStart(2, "0");
+            return (
+                `${date.getFullYear()}-${pad(date.getMonth() + 1)}-${pad(date.getDate())}T` +
+                `${pad(date.getHours())}:${pad(date.getMinutes())}:${pad(date.getSeconds())}`
+            );
+        };
+
+        const query = new URLSearchParams({
+            interval: "1m",
+            start_time: toLocalDateTime(startTime),
+            end_time: toLocalDateTime(endTime),
+            limit: "5000"
+        });
+        const result = await requestAPI(
+            `/api/kline/${encodeURIComponent(currentSymbol)}?${query.toString()}`
+        );
+
+        if (!result || result.success === false) {
+            throw new Error(result?.message || "分钟 K 线数据不可用");
+        }
+
+        const klines = Array.isArray(result.data) ? result.data : [];
+        if (!klines.length) {
+            renderIntradayVolume([]);
+            return;
+        }
+
+        // 只展示返回数据中最新交易日，避免把多个交易日的成交量混在一起。
+        const latestTimestamp = klines
+            .map(item => String(item.timestamp || ""))
+            .filter(Boolean)
+            .sort()
+            .pop();
+        const latestTradeDate = latestTimestamp ? latestTimestamp.slice(0, 10) : "";
+        const latestDayKlines = klines.filter(
+            item => String(item.timestamp || "").slice(0, 10) === latestTradeDate
+        );
+
+        renderIntradayVolumeFromKlines(latestDayKlines);
+    } catch (error) {
+        console.warn("分时成交量加载失败:", error);
+        renderIntradayVolume([]);
+    }
+}
 
 
 /* =========================================================
@@ -2932,10 +2988,7 @@ function renderIntradayVolume(data) {
 /**
  * 从分钟 K 线数据生成分时成交量。
  *
- * 支持：
- *
- * item.datetime
- * item.time
+ * 支持统一 Kline 模型的 timestamp 字段，以及兼容字段。
  *
  * @param {Array} klines
  */
@@ -2958,37 +3011,28 @@ function renderIntradayVolumeFromKlines(
         klines.map(item => {
 
             const datetime =
+                item.timestamp ||
                 item.datetime ||
                 item.time;
 
-
             let time = "";
 
-
             if (datetime) {
+                const rawTime = String(datetime);
+                const timeMatch = rawTime.match(/[T ](\d{2}:\d{2})/);
 
-                const date =
-                    new Date(datetime);
-
-
-                if (
-                    !Number.isNaN(
-                        date.getTime()
-                    )
-                ) {
-
-                    time =
-                        date.toLocaleTimeString(
-                            "zh-CN",
-                            {
-                                hour: "2-digit",
-                                minute: "2-digit",
-                                hour12: false
-                            }
-                        );
-
+                if (timeMatch) {
+                    time = timeMatch[1];
+                } else {
+                    const date = new Date(datetime);
+                    if (!Number.isNaN(date.getTime())) {
+                        time = date.toLocaleTimeString("zh-CN", {
+                            hour: "2-digit",
+                            minute: "2-digit",
+                            hour12: false
+                        });
+                    }
                 }
-
             }
 
 
