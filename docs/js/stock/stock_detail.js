@@ -1152,7 +1152,7 @@ function formatKlineTime(timestamp) {
 
     // 坐标轴只显示月-日；完整年份保留在悬浮提示中。
     const raw = String(timestamp);
-    const match = raw.match(/^\\d{4}[-/](\\d{2})[-/](\\d{2})/);
+    const match = raw.match(/^\d{4}[-/](\d{2})[-/](\d{2})/);
     if (match) return `${match[1]}-${match[2]}`;
 
     const date = new Date(timestamp);
