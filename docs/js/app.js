@@ -1201,11 +1201,6 @@ function navigateMainPage(page) {
         return;
     }
 
-    if (page === 'document') {
-        window.location.href = './document/';
-        return;
-    }
-
     if (page === 'tools') {
         window.location.href = './tools/';
         return;
