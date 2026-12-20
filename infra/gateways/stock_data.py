@@ -1,10 +1,8 @@
 from __future__ import annotations
 
 from abc import ABC, abstractmethod
-from datetime import datetime
+from datetime import date, datetime
 from typing import Optional
-
-from polars import date
 
 from common.constants import Interval
 from common.enums.quote_level import QuoteLevel
@@ -89,12 +87,14 @@ class StockDataGateway(ABC):
 
     @abstractmethod
     def fetch_equity_structure(
+        self,
         symbol: str,
     ) -> EquityStructure | None:
         raise NotImplementedError
 
     @abstractmethod
     def fetch_equity_structures(
+        self,
         symbols: list[str],
     ) -> list[EquityStructure]:
         raise NotImplementedError
@@ -120,7 +120,9 @@ class StockDataGateway(ABC):
         symbol: str,
         trade_date: date | None = None,
     ):
-        return self.gateway.fetch_etf_composition(symbol, trade_date)
+        raise NotImplementedError(
+            f"{self.__class__.__name__} 暂不支持 ETF 成分数据"
+        )
 
     @abstractmethod
     def fetch_balance_sheet(
@@ -137,9 +139,13 @@ class StockDataGateway(ABC):
     def fetch_cash_flow(
         self,
         symbol: str,
-    ) -> CashFlow:
+        start_year: Optional[int] = None,
+        start_quarter: Optional[int] = None,
+        end_year: Optional[int] = None,
+        end_quarter: Optional[int] = None,
+    ) -> list[CashFlow]:
         """
-        由具体数据源实现利润表数据获取。
+        由具体数据源实现现金流量表数据获取。
         """
         raise NotImplementedError
 
