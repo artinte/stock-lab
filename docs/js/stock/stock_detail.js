@@ -31,6 +31,7 @@ document.addEventListener("DOMContentLoaded", () => {
     // 页面基础功能
     bindResearchTabs();
     bindPeriodButtons();
+    renderFavoriteButton();
 
 
     // 独立加载
@@ -2909,30 +2910,54 @@ function goHome() {
    自选
 ========================================================= */
 
-function toggleFavorite() {
-
-    const button =
-        document.getElementById(
-            "favoriteButton"
+function isFavorite() {
+    try {
+        const favorites = JSON.parse(
+            localStorage.getItem("stockLabFavorites") || "[]"
         );
-
-
-    if (!button) {
-        return;
+        return Array.isArray(favorites) &&
+            favorites.includes(currentSymbol);
+    } catch (error) {
+        console.warn("读取自选股失败:", error);
+        return false;
     }
+}
 
+function renderFavoriteButton() {
+    const button = document.getElementById("favoriteButton");
+    if (!button) return;
 
-    const active =
-        button.classList.toggle(
-            "active"
+    const active = isFavorite();
+    button.classList.toggle("active", active);
+    button.textContent = active ? "★ 已自选" : "☆ 自选";
+}
+
+function toggleFavorite() {
+    const button = document.getElementById("favoriteButton");
+    if (!button || !currentSymbol) return;
+
+    try {
+        const stored = JSON.parse(
+            localStorage.getItem("stockLabFavorites") || "[]"
         );
+        const favorites = Array.isArray(stored) ? stored : [];
+        const index = favorites.indexOf(currentSymbol);
 
+        if (index >= 0) {
+            favorites.splice(index, 1);
+        } else {
+            favorites.push(currentSymbol);
+        }
 
-    button.textContent =
-        active
-            ? "★ 已自选"
-            : "☆ 自选";
-
+        localStorage.setItem(
+            "stockLabFavorites",
+            JSON.stringify(favorites)
+        );
+        renderFavoriteButton();
+    } catch (error) {
+        console.error("保存自选股失败:", error);
+        button.title = "浏览器未能保存自选状态";
+    }
 }
 
 
