@@ -56,13 +56,14 @@ class StockDataGateway(ABC):
     ) -> BasicInfo:
         raise NotImplementedError
 
-    @abstractmethod
-    def fetch_basic_infos(
-        self,
-        symbols: list[str],
-    ) -> list[BasicInfo]:
-        raise NotImplementedError
-
+    def fetch_basic_infos(self, symbols: list[str]) -> list[BasicInfo]:
+        """批量基础信息默认实现；具体 Provider 可覆盖以优化性能。"""
+        results = []
+        for symbol in symbols:
+            item = self.fetch_basic_info(symbol)
+            if item is not None:
+                results.append(item)
+        return results
     @abstractmethod
     def fetch_kline(
         self,
@@ -74,7 +75,6 @@ class StockDataGateway(ABC):
     ) -> list[Kline]:
         raise NotImplementedError
 
-    @abstractmethod
     def fetch_klines(
         self,
         symbols: list[str],
@@ -83,22 +83,34 @@ class StockDataGateway(ABC):
         end_time: Optional[datetime] = None,
         limit: int = 1000,
     ) -> dict[str, list[Kline]]:
-        raise NotImplementedError
-
-    @abstractmethod
+        """批量 K 线默认实现；具体 Provider 可覆盖以优化性能。"""
+        return {
+            symbol: self.fetch_kline(
+                symbol=symbol,
+                interval=interval,
+                start_time=start_time,
+                end_time=end_time,
+                limit=limit,
+            )
+            for symbol in symbols
+        }
     def fetch_equity_structure(
         self,
         symbol: str,
     ) -> EquityStructure | None:
-        raise NotImplementedError
-
-    @abstractmethod
+        """股本结构属于可选能力；未支持时返回 None。"""
+        return None
     def fetch_equity_structures(
         self,
         symbols: list[str],
     ) -> list[EquityStructure]:
-        raise NotImplementedError
-
+        """批量股本结构默认实现；过滤无数据标的。"""
+        results = []
+        for symbol in symbols:
+            item = self.fetch_equity_structure(symbol)
+            if item is not None:
+                results.append(item)
+        return results
     @abstractmethod
     def fetch_quote(
         self,
@@ -107,14 +119,16 @@ class StockDataGateway(ABC):
     ) -> Quote:
         raise NotImplementedError
 
-    @abstractmethod
     def fetch_quotes(
         self,
         symbols: list[str],
         level: Optional[QuoteLevel] = None,
     ):
-        raise NotImplementedError
-
+        """批量行情默认实现；具体 Provider 可覆盖以优化性能。"""
+        return [
+            self.fetch_quote(symbol, level)
+            for symbol in symbols
+        ]
     def fetch_etf_composition(
         self,
         symbol: str,
