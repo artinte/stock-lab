@@ -2,6 +2,7 @@ from typing import Type
 
 from infra.gateways.crypto_data import CryptoDataGateway
 from infra.gateways.stock_data import StockDataGateway
+from infra.gateways.forex_data import ForexDataGateway
 
 
 class _GatewayRegistry:
@@ -75,3 +76,10 @@ class CryptoGatewayRegistry(_GatewayRegistry):
 
     gateway_type = CryptoDataGateway
     _gateways: dict[str, type[CryptoDataGateway]] = {}
+
+
+class ForexGatewayRegistry(_GatewayRegistry):
+    """外汇数据源注册表，与股票及加密货币数据源隔离。"""
+
+    gateway_type = ForexDataGateway
+    _gateways: dict[str, type[ForexDataGateway]] = {}
