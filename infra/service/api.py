@@ -1,6 +1,7 @@
 from __future__ import annotations
 
 from contextlib import asynccontextmanager
+import os
 from pathlib import Path
 
 from dotenv import load_dotenv
@@ -32,15 +33,35 @@ async def lifespan(app: FastAPI):
         load_dotenv()
 
         # ====================================================
-        # 股票 / Crypto 数据服务
+        # 股票数据服务
         # ====================================================
 
-        app_state.data_manager = DataManager("yinhe")
-        app_state.data_manager.start()
+        provider_name = os.getenv("STOCK_DATA_PROVIDER", "yinhe").strip().lower()
+        provider_config = {
+            "username": os.getenv("amazing_username", ""),
+            "password": os.getenv("amazing_password", ""),
+            "host": os.getenv("amazing_host", ""),
+            "port": int(os.getenv("amazing_port", "0")),
+            "local_path": os.getenv("local_path", os.path.curdir),
+        }
+
+        # 未配置银河连接参数时，保留 Provider 自己的 dotenv 加载逻辑。
+        if not any(provider_config.values()):
+            provider_config = {}
+
+        app_state.data_manager = DataManager(
+            provider_name=provider_name,
+            config=provider_config,
+        )
+
+        if not app_state.data_manager.start():
+            raise RuntimeError(
+                f"股票数据源启动失败：{provider_name}"
+            )
 
         app_state.financial_service = StockFinancialService(app_state.data_manager)
 
-        print("✅ 股票 / Crypto 数据服务启动成功")
+        print(f"✅ 股票数据服务启动成功：{provider_name}")
 
         # ====================================================
         # 行业行情服务
