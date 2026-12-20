@@ -1,5 +1,6 @@
 from __future__ import annotations
 
+from importlib import import_module
 from typing import Optional
 
 from infra.registry import GatewayRegistry, CryptoGatewayRegistry, ForexGatewayRegistry
@@ -15,6 +16,9 @@ class DataManager:
     """按需装配各资产领域的数据管理器。"""
 
     DEFAULT_STOCK_PROVIDER = "yinhe"
+    CRYPTO_PROVIDER_MODULES = {
+        "binance": "infra.providers.binance.gateway",
+    }
 
     def __init__(
         self,
@@ -36,6 +40,11 @@ class DataManager:
         self.crypto = None
         if crypto_provider_name:
             self.crypto_provider = crypto_provider_name.strip().lower()
+            if not CryptoGatewayRegistry.contains(self.crypto_provider):
+                module_path = self.CRYPTO_PROVIDER_MODULES.get(self.crypto_provider)
+                if module_path is None:
+                    raise ValueError(f"未配置加密货币 Provider：{self.crypto_provider}")
+                import_module(module_path)
             crypto_gateway: CryptoDataGateway = CryptoGatewayRegistry.create(
                 self.crypto_provider,
                 self.config,
