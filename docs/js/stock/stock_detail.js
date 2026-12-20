@@ -1259,8 +1259,6 @@ function renderFinancial(data) {
 ========================================================= */
 
 
-========================================================= */
-
 async function loadValuation() {
     try {
         const result = await requestAPI(
