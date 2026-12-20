@@ -19,8 +19,7 @@ function navigatePage(page) {
         news: "../news/",
         research: "../research/",
         trade: "../trade/",
-        tools: "../tools/",
-        document: "../document/"
+        tools: "../tools/"
 
     };
 
