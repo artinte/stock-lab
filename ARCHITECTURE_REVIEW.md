@@ -185,3 +185,20 @@ AI Research Services
 - Provider 的可用性、数据准确性和实际覆盖范围，需要后续通过契约测试和真实数据抽样验证。
 - docs 每个页面、tools 每个脚本及全部依赖引用尚未完成全量调用链盘点。
 - 不应基于本报告直接删除目录；应逐个确认调用方和数据资产后执行迁移。
+
+
+## 10. 补充发现：iFinD 当前无法直接纳入 Provider 装配
+
+进一步检查 iFinD 文件顶部发现：
+- infra/providers/ifind/gateway.py 从 infra.base 导入 StockDataGateway。
+- 当前仓库 infra 目录没有 base.py；统一股票抽象实际位于 infra/gateways/stock_data.py。
+- 文件还直接导入 iFinDPy，这是可选的商业 SDK；不能在普通股票研究环境启动时强制导入。
+- 因此 iFinD 不只是“缺少注册装饰器”，还存在抽象类导入路径不一致，以及可选依赖隔离问题。
+
+建议处理方式：
+1. 先把 iFinD Gateway 改为依赖稳定的股票数据端口，不从 infra.base 导入。
+2. 将 iFinDPy 导入延迟到实例初始化/连接阶段，或在缺少 SDK 时返回明确的 ProviderUnavailable 错误。
+3. 增加可选依赖声明与配置说明，不把 iFinD SDK 设为基础安装必需项。
+4. 完成离线 Fake Provider 测试后，再加入显式注册清单。
+
+这也说明 Provider 装配不能简单地在 infra/__init__.py 一次性 import 所有 Provider；商业 SDK、可选依赖和网络客户端需要隔离加载。
