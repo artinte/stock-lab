@@ -238,9 +238,9 @@ def get_valuation(symbol: str):
         return failure(symbol, str(exc))
 
 
-@router.get("/industry_category/{symbol}")
-def get_industry_category(symbol: str):
-    """获取股票行业信息。"""
+@router.get("/industry/{symbol}")
+def get_industry(symbol: str):
+    """获取股票行业研究数据。"""
 
     data = require_data()
 
