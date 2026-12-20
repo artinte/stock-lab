@@ -27,6 +27,8 @@ from __future__ import annotations
 """
 
 import sqlite3
+import threading
+from contextlib import contextmanager
 from datetime import datetime
 from pathlib import Path
 
@@ -37,13 +39,30 @@ from core.models.stock.kline import Kline
 class KlineCache:
     """
     K 线 SQLite 缓存。
+
+    同一数据库文件在进程内共享写锁；SQLite busy_timeout 负责等待
+    其他进程释放锁，避免并发请求直接失败。
     """
+
+    _locks_guard = threading.Lock()
+    _database_locks: dict[str, threading.RLock] = {}
+
+    @classmethod
+    def _get_database_lock(cls, db_path: Path) -> threading.RLock:
+        key = str(db_path.resolve())
+        with cls._locks_guard:
+            lock = cls._database_locks.get(key)
+            if lock is None:
+                lock = threading.RLock()
+                cls._database_locks[key] = lock
+            return lock
 
     def __init__(
         self,
         db_path: str | Path,
     ):
         self.db_path = Path(db_path)
+        self._lock = self._get_database_lock(self.db_path)
 
         self.db_path.parent.mkdir(
             parents=True,
@@ -110,7 +129,7 @@ class KlineCache:
 
             parameters.append(limit)
 
-        with self._connect() as connection:
+        with self._connection() as connection:
             rows = connection.execute(
                 sql,
                 parameters,
@@ -197,7 +216,7 @@ class KlineCache:
               AND interval = ?
         """
 
-        with self._connect() as connection:
+        with self._connection() as connection:
             row = connection.execute(
                 sql,
                 (
@@ -241,7 +260,7 @@ class KlineCache:
             LIMIT 1
         """
 
-        with self._connect() as connection:
+        with self._connection() as connection:
             row = connection.execute(
                 sql,
                 (
@@ -283,7 +302,7 @@ class KlineCache:
             for kline in klines
         ]
 
-        with self._connect() as connection:
+        with self._connection() as connection:
             connection.executemany(
                 """
                 INSERT INTO kline (
@@ -351,7 +370,7 @@ class KlineCache:
         if conditions:
             sql += " WHERE " + " AND ".join(conditions)
 
-        with self._connect() as connection:
+        with self._connection() as connection:
             connection.execute(
                 sql,
                 parameters,
@@ -362,7 +381,7 @@ class KlineCache:
         初始化数据库。
         """
 
-        with self._connect() as connection:
+        with self._connection() as connection:
             connection.execute("""
                 CREATE TABLE IF NOT EXISTS kline (
                     symbol TEXT NOT NULL,
@@ -417,16 +436,21 @@ class KlineCache:
                 )
                 """)
 
-    def _connect(self) -> sqlite3.Connection:
-        """
-        创建数据库连接。
-        """
-
-        connection = sqlite3.connect(self.db_path)
-
-        connection.row_factory = sqlite3.Row
-
-        return connection
+    @contextmanager
+    def _connection(self):
+        """在共享锁保护下执行数据库事务，并确保连接及时关闭。"""
+        with self._lock:
+            connection = sqlite3.connect(
+                self.db_path,
+                timeout=30.0,
+            )
+            connection.row_factory = sqlite3.Row
+            connection.execute("PRAGMA busy_timeout = 30000")
+            try:
+                with connection:
+                    yield connection
+            finally:
+                connection.close()
 
     @staticmethod
     def _row_to_kline(
