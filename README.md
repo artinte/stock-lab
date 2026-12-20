@@ -17,7 +17,7 @@
 👉 点击 [股票研究中心](https://artinte.github.io/stock-lab/index.html) 进入项目首页，查看行情、财务、估值、行业、资讯、AI 研究等功能介绍与项目详情。
 目前 GitHub Pages 仅提供静态页面展示，部分数据与交互功能需要本地运行项目后使用。
 
-👉 点击 [学习文档](https://artinte.github.io/stock-lab/document/index.html) 进入股票投资学习文档，从股票基础开始，逐步学习股票市场、公司分析、财务报表、估值方法、投资风险以及个人投资框架。
+👉 股票量化教材已独立放在 [tutorial/stock_quant](https://github.com/artinte/tutorial/tree/develop/html/stock_quant)，Stock Lab 本仓库专注于数据、研究计算、量化策略与 AI 投研。
 
 或者进入 `stock-lab` 目录运行：
 
@@ -180,7 +180,6 @@ uvicorn infra.service.api:app --reload
 * [股票预测实验](#stock-prediction)
 * [数据接口](#data-interface)
 * [路线图](#roadmap)
-* [学习与扩展](#learning)
 * [免责声明](#disclaimer)
 * [Star](#star)
 
@@ -462,7 +461,7 @@ Stock Analysis
 
 ## `docs`
 
-提供网站 [教学实践](https://artinte.github.io/stock-lab/)
+提供 Stock Lab 研究与数据分析界面：[项目首页](https://artinte.github.io/stock-lab/)。股票量化教材独立维护在 [tutorial/stock_quant](https://github.com/artinte/tutorial/tree/develop/html/stock_quant)。
 
 ---
 
@@ -943,53 +942,6 @@ T+5: 1245.81 (幅度: -6.82%)
 * [ ] 全球市场时差分析
 
 ---
-
-<a id="learning"></a>
-
-# 📚 学习与扩展
-
-项目后续计划逐步增加股票量化与金融数据分析相关 [教程](https://artinte.github.io/stock-lab/#tutorial) ，包括：
-
-## 基础指标
-
-* PE
-* PB
-* PS
-* ROE
-* ROIC
-* EPS
-* 营收增长率
-* 净利润增长率
-
-## 技术分析
-
-* MA
-* MACD
-* RSI
-* KDJ
-* BOLL
-* WR
-* BIAS
-
-## 量化策略
-
-* 趋势策略
-* 均线策略
-* 动量策略
-* 均值回归
-* 多因子模型
-* 行业轮动
-* ETF 策略
-
-## AI 与量化
-
-* Transformer
-* 时间序列预测
-* LLM
-* RAG
-* MCP
-* AI 财经舆情
-* 事件驱动分析
 
 ---
 
