@@ -66,7 +66,9 @@
         $("pageSummary").textContent = '显示 ' + first + '–' + last + ' 条，共 ' + state.total + ' 只';
         $("prevPage").disabled = state.offset <= 0;
         $("nextPage").disabled = state.offset + state.limit >= state.total;
-        if (result.quote_error) setStatus("观察池已加载，但银河批量行情暂不可用：" + result.quote_error, true);
+        if (!result.config_exists) setStatus("尚未找到本地观察池配置，请将 watchlists.json 放入项目根目录 data/ 文件夹。", true);
+        else if (result.config_error) setStatus("本地观察池配置读取失败：" + result.config_error, true);
+        else if (result.quote_error) setStatus("观察池已加载，但银河批量行情暂不可用：" + result.quote_error, true);
         else if (!result.quote_count) setStatus("观察池已加载，但银河接口未返回本页行情数据。", true);
         else setStatus("已加载 " + state.rows.length + " 只股票；行情字段来自银河接口，缺失数据保留为空。");
     };

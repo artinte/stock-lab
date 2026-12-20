@@ -104,16 +104,23 @@ def get_stock_pool(
     limit: int = Query(default=40, ge=1, le=100),
 ):
     """读取项目观察池，并通过当前股票 Provider 批量获取行情。"""
-    from tools.watchlists import WATCHLISTS
+    from tools.watchlists import WATCHLIST_PATH, load_watchlists
+
+    try:
+        watchlists = load_watchlists()
+        config_error = None
+    except Exception as exc:
+        watchlists = {}
+        config_error = str(exc)
 
     categories = [
         {"name": name, "count": len(stocks)}
-        for name, stocks in WATCHLISTS.items()
+        for name, stocks in watchlists.items()
     ]
 
     grouped: dict[str, dict[str, Any]] = {}
-    selected_groups = WATCHLISTS.items() if category == "全部" else (
-        [(category, WATCHLISTS[category])] if category in WATCHLISTS else []
+    selected_groups = watchlists.items() if category == "全部" else (
+        [(category, watchlists[category])] if category in watchlists else []
     )
 
     for group_name, stocks in selected_groups:
@@ -171,13 +178,16 @@ def get_stock_pool(
         "category": category,
         "count": len(page_rows),
         "total": total,
-        "unique_count": len({str(symbol) for group in WATCHLISTS.values() for symbol in group.values()}),
+        "unique_count": len({str(symbol) for group in watchlists.values() for symbol in group.values()}),
         "quote_count": quote_count,
         "offset": offset,
         "limit": limit,
         "data": page_rows,
         "source": "银河行情" if quote_count else "银河行情未返回数据",
         "quote_error": quote_error,
+        "config_path": str(WATCHLIST_PATH),
+        "config_error": config_error,
+        "config_exists": WATCHLIST_PATH.exists(),
     }
 
 
