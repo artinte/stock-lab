@@ -6,6 +6,7 @@ from typing import Any, Optional
 import akshare as ak
 
 from common.constants import Interval
+from common.enums.quote_level import QuoteLevel
 from infra.gateways.stock_data import StockDataGateway
 from infra.registry import GatewayRegistry
 from core.models.financial.financial import Financial
@@ -143,6 +144,7 @@ class AkShareGateway(StockDataGateway):
     def fetch_quote(
         self,
         symbol: str,
+        level: Optional[QuoteLevel] = None,
     ) -> Optional[Quote]:
         """
         获取单只股票最新行情。
@@ -187,6 +189,7 @@ class AkShareGateway(StockDataGateway):
     def fetch_quotes(
         self,
         symbols: list[str],
+        level: Optional[QuoteLevel] = None,
     ) -> list[Quote]:
         """
         批量获取股票行情。
