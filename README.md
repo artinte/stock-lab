@@ -34,6 +34,18 @@ uvicorn infra.service.api:app --reload
 
 行情及相关数据需要接入券商等数据源；项目重点是股票行情、财务数据、估值与量化研究。
 
+## 数据架构规范
+
+Stock Lab 的标准数据架构与 Provider 接入规则以以下文档为准：
+
+- [数据架构规范](docs/DATA_ARCHITECTURE.md)
+- [标准数据字典](docs/DATA_DICTIONARY.md)
+- [Provider 与数据契约](docs/DATA_CONTRACTS.md)
+
+以上规范独立于具体供应商。AmazingData（银河）作为首个验收适配器，按标准逐项验证；现有数据链路采用渐进式兼容改造，不进行整体重写。
+
+---
+
 ## 主要功能
 
 ### 1. 券商与行情数据
