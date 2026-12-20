@@ -801,19 +801,31 @@ body {
 
 
 .chart-footer {
-
-    display: flex;
-
-    gap: 24px;
-
+    display: grid;
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+    align-items: center;
+    column-gap: 12px;
+    row-gap: 10px;
     border-top: 1px solid var(--stock-border);
-
-    padding-top: 13px;
-
+    margin-top: 10px;
+    padding: 13px 2px 2px;
     color: var(--stock-muted);
+    font-size: 12px;
+}
 
-    font-size: 11px;
+.chart-footer span {
+    display: flex;
+    align-items: baseline;
+    justify-content: space-between;
+    gap: 6px;
+    min-width: 0;
+    white-space: nowrap;
+}
 
+@media (max-width: 640px) {
+    .chart-footer {
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+    }
 }
 
 
