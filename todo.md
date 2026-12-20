@@ -333,3 +333,9 @@ AI Research Assistant (调用研究服务，不替代计算核心)
 - [ ] 暂不删除 docs、tools 或 main.py；先完成逐文件调用链盘点，避免误删研究 UI 和有效策略代码。
 
 本轮静态检查纠正了此前 TODO 中的部分推断：交易 Pipeline 引用的 BrokerFactory / broker_interface 在仓库中未找到实现；iFinD 尚未发现注册装饰器；腾讯 Provider 未由 infra 包入口显式加载；DataManager 确实无条件创建 Crypto Manager。具体证据与说明见 ARCHITECTURE_REVIEW.md。
+
+
+### 补充核查：可选 Provider 加载
+- [ ] iFinD 当前导入 infra.base.StockDataGateway，但仓库中不存在 infra/base.py；需改为稳定接口导入。
+- [ ] iFinD 直接导入商业 SDK iFinDPy，应改为可选依赖/延迟加载，不能影响普通研究环境启动。
+- [ ] Provider 加载不能简单地一次性 import 所有适配器；需要显式注册清单，并隔离可选 SDK。
