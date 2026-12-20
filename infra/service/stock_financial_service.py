@@ -23,11 +23,15 @@ class StockFinancialService:
         获取股票完整财务数据。
         """
 
-        income_statements = self.manager.get_income_statement(symbol=symbol)
+        # app_state 注入的是 DataManager；股票报表方法位于其 StockManager。
+        # 同时兼容直接注入 StockManager 的单元测试/调用场景。
+        stock_manager = getattr(self.manager, "stock", self.manager)
 
-        balance_sheets = self.manager.get_balance_sheet(symbol=symbol)
+        income_statements = stock_manager.get_income_statement(symbol=symbol)
 
-        cash_flows = self.manager.get_cash_flow(symbol=symbol)
+        balance_sheets = stock_manager.get_balance_sheet(symbol=symbol)
+
+        cash_flows = stock_manager.get_cash_flow(symbol=symbol)
 
         income_statements = self._sort_reports(income_statements)
         balance_sheets = self._sort_reports(balance_sheets)
@@ -50,7 +54,7 @@ class StockFinancialService:
             balance_sheets,
         )
 
-        gateway = getattr(self.manager, "gateway", None)
+        gateway = getattr(stock_manager, "gateway", None)
         source = (
             getattr(gateway, "display_name", None)
             or getattr(gateway, "name", None)
