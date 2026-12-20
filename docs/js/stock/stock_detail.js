@@ -1138,7 +1138,7 @@ function formatKlineTime(timestamp) {
 function formatIntradayAxisTime(timestamp) {
     if (!timestamp) return "";
     const raw = String(timestamp);
-    const match = raw.match(/[T ](\d{2}:\\d{2})/);
+    const match = raw.match(/[T ](\d{2}:\d{2})/);
     if (match) return match[1];
     const date = new Date(timestamp);
     return Number.isNaN(date.getTime())
