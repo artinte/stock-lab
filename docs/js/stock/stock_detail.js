@@ -35,17 +35,14 @@ document.addEventListener("DOMContentLoaded", () => {
     renderFavoriteButton();
 
 
-    // 独立加载
+    // 第一阶段只加载真实基础数据：股票信息、银河行情和 K 线。
     loadStock();
     loadQuote();
     loadKline();
-    loadFinancial();
-    loadValuation();
     loadIndustry();
-    loadTechnical();
-    loadNews();
-    loadAnnouncement();
-    loadAI();
+
+    // 财务、估值、技术指标、资讯、公告和 AI 研究暂缓请求。
+    // 等基础行情链路稳定后，再逐项接入真实数据。
 
 });
 
