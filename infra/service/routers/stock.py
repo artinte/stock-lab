@@ -1,5 +1,6 @@
 from __future__ import annotations
 
+from dataclasses import asdict, is_dataclass
 from datetime import datetime
 from typing import Any
 
@@ -79,6 +80,9 @@ def serialize(value: Any) -> Any:
 
     if hasattr(value, "to_dict"):
         return value.to_dict()
+
+    if is_dataclass(value) and not isinstance(value, type):
+        return asdict(value)
 
     if isinstance(value, list):
         return [serialize(item) for item in value]
