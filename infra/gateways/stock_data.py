@@ -172,10 +172,10 @@ class StockDataGateway(ABC):
     def fetch_income_statement(
         self,
         symbol: str,
-        start_year: Optional[int],
-        start_quarter: Optional[int],
-        end_year: Optional[int],
-        end_quarter: Optional[int],
+        start_year: Optional[int] = None,
+        start_quarter: Optional[int] = None,
+        end_year: Optional[int] = None,
+        end_quarter: Optional[int] = None,
     ) -> list[IncomeStatement]:
         """
         由具体数据源实现利润表数据获取。
