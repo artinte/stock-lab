@@ -1,33 +1,18 @@
-"""
-股票数据网关模块。
-
-负责：
-
-    1. 暴露 DataManager
-    2. 暴露 GatewayRegistry
-    3. 加载内置数据源
-    4. 自动完成数据源注册
-"""
+"""股票量化基础设施入口。"""
 
 from .data_manager import DataManager
-from .registry import GatewayRegistry
+from .registry import GatewayRegistry, CryptoGatewayRegistry
 
-# ============================================================
-# 加载内置 Gateway
-#
-# 这里非常重要。
-#
-# Gateway 的注册代码位于各自的 gateway.py。
-# 必须 import 它们，装饰器才会执行。
-# ============================================================
-
+# 显式加载内置股票 Provider，使其注册行为可预测。
 from .providers.akshare.gateway import AkShareGateway
 from .providers.yinhe.gateway import YinheGateway
+from .providers.tencent.gateway import TencentGateway
 
 __all__ = [
     "DataManager",
     "GatewayRegistry",
+    "CryptoGatewayRegistry",
     "AkShareGateway",
     "YinheGateway",
-    "TdxGateway",
+    "TencentGateway",
 ]
