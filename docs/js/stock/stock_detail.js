@@ -5,6 +5,7 @@
 
 
 let currentSymbol = null;
+let researchQualityRecords = [];
 
 /* =========================================================
    页面初始化
@@ -36,7 +37,6 @@ document.addEventListener("DOMContentLoaded", () => {
 
     // 独立加载
     loadStock();
-    loadIndustryCategory();
     loadQuote();
     loadKline();
     loadFinancial();
@@ -344,6 +344,14 @@ async function loadQuote() {
         console.log("行情数据:", result);
 
         const quote = result.data ?? result;
+        recordDataQuality(
+            "行情",
+            quote.source || "行情数据源未提供",
+            quote.timestamp || quote.trade_date || "—",
+            formatDateTime(quote.fetched_at),
+            quote.last_price == null ? "未返回最新价" : "行情快照已返回"
+        );
+        renderDataQuality();
 
         // ============================================================
         // 顶部行情
@@ -1136,194 +1144,117 @@ function formatAmount(value) {
 ========================================================= */
 
 async function loadFinancial() {
-
     try {
-
         const result = await requestAPI(
             `/api/financial/${encodeURIComponent(currentSymbol)}`
         );
-
-
         if (!result || result.success === false) {
-
-            throw new Error(
-                result?.message || "财务数据不可用"
-            );
-
+            throw new Error(result?.message || "财务数据不可用");
         }
-
-
-        const data =
-            result.data ??
-            result;
-
-
-        renderFinancial(data);
-
+        renderFinancial(result.data ?? result);
+    } catch (error) {
+        console.warn("财务加载失败:", error);
+        recordDataQuality("财务报表", "—", "—", "—", `加载失败：${error.message}`);
+        setText("financialQualityNote", "财务数据加载失败：" + error.message);
+        renderDataQuality();
     }
-    catch (error) {
-
-        console.warn(
-            "财务加载失败:",
-            error
-        );
-
-    }
-
 }
 
-
-
 /* =========================================================
-   财务显示
+   财务显示：匹配 StockFinancialService 的真实返回结构
 ========================================================= */
 
 function renderFinancial(data) {
+    if (!data) return;
 
-    if (!data) {
-        return;
+    const summary = data.summary || {};
+    const rows = Array.isArray(data.trend) ? data.trend : [];
+    const metadata = data.metadata || {};
+    const reportDate = summary.report_date || metadata.report_date || "—";
+    const source = metadata.source || "数据源未提供标识";
+    const fetchedAt = formatDateTime(metadata.fetched_at);
+
+    setText("financialRevenue", formatAmount(summary.revenue));
+    setText("financialRevenueGrowth", "同比 " + formatPercent(summary.revenue_growth));
+    setText("financialProfit", formatAmount(summary.net_profit));
+    setText("financialProfitGrowth", "同比 " + formatPercent(summary.net_profit_growth));
+    setText("financialAdjustedProfit", formatAmount(summary.net_profit_attributable_ex_non_recurring));
+    setText("operatingCashFlow", formatAmount(summary.operating_cash_flow));
+    setText("netAssets", formatAmount(summary.net_assets));
+    setText("financialROE", formatPercent(summary.roe));
+    setText("financialDebtRatio", formatPercent(summary.debt_ratio, false));
+    setText("financialGrossMargin", formatPercent(summary.gross_margin, false));
+    setText("grossMargin", formatPercent(summary.gross_margin, false));
+    setText("netMargin", formatPercent(summary.net_margin, false));
+    setText("revenueGrowth", formatPercent(summary.revenue_growth));
+    setText("profitGrowth", formatPercent(summary.net_profit_growth));
+    setText("roe", formatPercent(summary.roe));
+    setText("roeDesc", summary.roe == null ? "尚未接入披露口径的加权 ROE" : "数据源披露值");
+    setText("grossMarginDesc", summary.gross_margin == null ? "暂无数据" : "毛利 / 营业收入");
+    setText("dividendYield", "—");
+    setText("cashFlowStatus",
+        summary.operating_cash_flow == null ? "暂无数据" :
+        Number(summary.operating_cash_flow) > 0 ? "经营现金流为正" :
+        Number(summary.operating_cash_flow) < 0 ? "经营现金流为负" : "经营现金流为零"
+    );
+    setText("financialReportMeta", `报告期：${reportDate} · 来源：${source}`);
+    setText("financialQualityNote",
+        (metadata.limitations || []).length
+            ? "数据限制：" + metadata.limitations.join("；")
+            : "当前返回字段未报告额外限制。"
+    );
+
+    const tbody = document.getElementById("financialTableBody");
+    if (tbody) {
+        if (!rows.length) {
+            tbody.innerHTML = '<tr><td colspan="9">暂无财务历史记录</td></tr>';
+        } else {
+            tbody.innerHTML = rows.slice().reverse().map(row => `
+                <tr>
+                    <td>${escapeHTML(row.period || row.report_date || "—")}</td>
+                    <td>${formatAmount(row.revenue)}</td>
+                    <td>${formatPercent(row.revenue_growth)}</td>
+                    <td>${formatAmount(row.profit)}</td>
+                    <td>${formatPercent(row.net_profit_growth)}</td>
+                    <td>${formatAmount(row.operating_cash_flow)}</td>
+                    <td>${formatPercent(row.gross_margin, false)}</td>
+                    <td>${formatPercent(row.debt_ratio, false)}</td>
+                    <td>${formatPercent(row.roe, false)}</td>
+                </tr>
+            `).join("");
+        }
     }
 
-
-    setText(
-        "financialRevenue",
-        formatAmount(data.revenue)
+    const totalCount =
+        Number(metadata.income_report_count || 0) +
+        Number(metadata.balance_report_count || 0) +
+        Number(metadata.cash_flow_report_count || 0);
+    setText("overviewReportDate", reportDate);
+    setText("overviewDataSource", source);
+    setText("overviewFetchedAt", fetchedAt);
+    setText("overviewFinancialCount", totalCount ? String(totalCount) : "暂无记录");
+    setText("overviewDataStatus",
+        (metadata.limitations || []).length ? "部分字段未接入" : "已获取"
+    );
+    setText("overviewDataNote",
+        (metadata.limitations || []).join("；") || "财务报表已返回。请结合报告期和来源使用。"
     );
 
-
-    setText(
-        "financialRevenueGrowth",
-        formatPercent(data.revenue_growth)
+    recordDataQuality(
+        "财务报表",
+        source,
+        reportDate,
+        fetchedAt,
+        rows.length ? `可用：${rows.length} 个报告期` : "未返回历史记录"
     );
-
-
-    setText(
-        "financialProfit",
-        formatAmount(data.net_profit)
-    );
-
-
-    setText(
-        "financialProfitGrowth",
-        formatPercent(data.net_profit_growth)
-    );
-
-
-    setText(
-        "operatingCashFlow",
-        formatAmount(data.operating_cash_flow)
-    );
-
-
-    setText(
-        "netAssets",
-        formatAmount(data.net_assets)
-    );
-
-
-    setText(
-        "roe",
-        formatPercent(data.roe)
-    );
-
-
-    setText(
-        "grossMargin",
-        formatPercent(data.gross_margin)
-    );
-
-
-    setText(
-        "netMargin",
-        formatPercent(data.net_margin)
-    );
-
-
-    setText(
-        "revenueGrowth",
-        formatPercent(data.revenue_growth)
-    );
-
-
-    setText(
-        "profitGrowth",
-        formatPercent(data.net_profit_growth)
-    );
-
-
-    setText(
-        "dividendYield",
-        formatPercent(data.dividend_yield)
-    );
-
-
-    const rows =
-        data.history ||
-        data.records ||
-        [];
-
-
-    const tbody =
-        document.getElementById(
-            "financialTableBody"
-        );
-
-
-    if (!rows.length) {
-        return;
-    }
-
-
-    tbody.innerHTML = rows.map(
-        row => `
-
-            <tr>
-
-                <td>
-                    ${escapeHTML(
-            row.period ?? "—"
-        )}
-                </td>
-
-                <td>
-                    ${formatAmount(row.revenue)}
-                </td>
-
-                <td>
-                    ${formatPercent(
-            row.revenue_growth
-        )}
-                </td>
-
-                <td>
-                    ${formatAmount(
-            row.net_profit
-        )}
-                </td>
-
-                <td>
-                    ${formatPercent(
-            row.net_profit_growth
-        )}
-                </td>
-
-                <td>
-                    ${formatPercent(
-            row.roe
-        )}
-                </td>
-
-            </tr>
-
-        `
-    ).join("");
-
+    renderDataQuality();
 }
-
-
 
 /* =========================================================
    估值
+========================================================= */
+
+
 ========================================================= */
 
 async function loadValuation() {
@@ -1364,133 +1295,35 @@ async function loadValuation() {
 ========================================================= */
 
 function renderValuation(data) {
+    if (!data) return;
 
-    if (!data) {
-        return;
-    }
+    setText("peTtm", formatNumber(data.pe_ttm));
+    setText("summaryPE", formatMultiple(data.pe_ttm));
+    setText("summaryPB", formatMultiple(data.pb));
+    setText("summaryPEG", formatNumber(data.peg));
+    setText("valuationPE", formatMultiple(data.pe_ttm));
+    setText("valuationPB", formatMultiple(data.pb));
+    setText("valuationPS", formatMultiple(data.ps_ttm));
+    setText("valuationDividend", formatPercent(data.dividend_yield, false));
 
+    const source = data.source || "数据源未提供标识";
+    const reportDate = data.report_date || "—";
+    const timestamp = formatDateTime(data.timestamp);
+    setText("valuationMeta", `来源：${source} · 财务报告期：${reportDate} · 估值时点：${timestamp}`);
+    setText("valuationCurrent", formatMultiple(data.pe_ttm));
+    setText("valuationHistoryStatus", "当前接口仅返回单期估值结果，未提供历史 PE/PB 序列，无法计算历史分位。");
+    setText("valuationNote", "当前 PE-TTM、PB、PS-TTM 为本次估值结果；历史低位、中位数、高位及分位数尚未接入。");
+    setText("valuationPeersStatus", "暂无经过验证的同行样本、预测盈利和可比估值数据，暂不计算合理估值区间。");
 
-    // ============================================================
-    // 核心估值指标
-    // ============================================================
-
-    setText(
-        "peTtm",
-        formatNumber(data.pe_ttm)
+    recordDataQuality(
+        "估值",
+        source,
+        reportDate,
+        timestamp,
+        data.pe_ttm != null || data.pb != null ? `已返回估值字段（${data.data_type || "类型未标注"}）` : "估值字段不完整"
     );
-
-    setText(
-        "summaryPE",
-        formatMultiple(data.pe_ttm)
-    );
-
-    setText(
-        "summaryPB",
-        formatMultiple(data.pb)
-    );
-
-    setText(
-        "summaryPEG",
-        formatNumber(data.peg)
-    );
-
-
-    // ============================================================
-    // 估值详情
-    // ============================================================
-
-    setText(
-        "valuationPE",
-        formatMultiple(data.pe_ttm)
-    );
-
-    setText(
-        "valuationPB",
-        formatMultiple(data.pb)
-    );
-
-    setText(
-        "valuationPS",
-        formatMultiple(data.ps_ttm)
-    );
-
-    setText(
-        "valuationDividend",
-        formatPercent(data.dividend_yield)
-    );
-
-
-    // ============================================================
-    // 估值说明
-    // ============================================================
-
-    setText(
-        "valuationPEDesc",
-        data.pe_description || "—"
-    );
-
-    setText(
-        "valuationPBDesc",
-        data.pb_description || "—"
-    );
-
-    setText(
-        "valuationPSDesc",
-        data.ps_description || "—"
-    );
-
-
-    setText(
-        "summaryPEDesc",
-        data.pe_description || "—"
-    );
-
-    setText(
-        "summaryPBDesc",
-        data.pb_description || "—"
-    );
-
-    setText(
-        "summaryPEGDesc",
-        data.peg_description || "—"
-    );
-
-
-    // ============================================================
-    // 历史估值区间
-    // ============================================================
-
-    setText(
-        "valuationLow",
-        formatMultiple(data.historical_low)
-    );
-
-    setText(
-        "valuationCurrent",
-        formatMultiple(data.pe_ttm)
-    );
-
-    setText(
-        "valuationMedian",
-        formatMultiple(data.historical_median)
-    );
-
-    setText(
-        "valuationHigh",
-        formatMultiple(data.historical_high)
-    );
-
-
-    // ============================================================
-    // 估值说明
-    // ============================================================
-
-    setText(
-        "valuationNote",
-        data.description || "暂无估值分析。"
-    );
+    renderDataQuality();
 }
-
 
 /* =========================================================
    行业
@@ -1523,12 +1356,9 @@ async function loadIndustry() {
 
     }
     catch (error) {
-
-        console.warn(
-            "行业加载失败:",
-            error
-        );
-
+        console.warn("行业加载失败:", error);
+        recordDataQuality("行业分类", "—", "—", "—", `加载失败：${error.message}`);
+        renderDataQuality();
     }
 
 }
@@ -1540,129 +1370,37 @@ async function loadIndustry() {
 ========================================================= */
 
 function renderIndustry(data) {
+    if (!data) return;
 
-    if (!data) {
-        return;
-    }
+    const levels = [
+        data.level_1,
+        data.level_2,
+        data.level_3,
+        data.level_4
+    ].filter(Boolean);
+    const path = levels.join(" / ") || "暂无行业分类";
+    setText("stockIndustry", levels.join(" - ") || "未知行业");
+    setText("detailIndustry", levels[levels.length - 1] || "暂无行业分类");
+    setText("industryPath", path);
+    setText("industryDescription", levels.length
+        ? "以上为已获取的行业分类信息。行业排名、市场地位、竞争壁垒和同行比较尚未接入真实数据。"
+        : "暂无可用行业分类数据。");
+    setText("industryRank", "暂无数据");
+    setText("industryPosition", "暂无数据");
+    setText("industryProfitability", "暂无数据");
+    setText("industryMoat", "暂无数据");
+    setText("competitorGrid", "尚未接入经过验证的同行公司名单及可比数据。");
 
-
-    setText(
-        "industryName",
-        data.name
+    const metadata = data.metadata || {};
+    recordDataQuality(
+        "行业分类",
+        metadata.source || "中证指数行业分类",
+        metadata.effective_date || "生效日期未提供",
+        formatDateTime(metadata.fetched_at),
+        levels.length ? "分类数据已获取；竞争研究未接入" : "暂无分类数据"
     );
-
-
-    setText(
-        "detailIndustry",
-        data.name
-    );
-
-
-    setText(
-        "industryPath",
-        data.path
-    );
-
-
-    setText(
-        "industryRank",
-        data.rank
-    );
-
-
-    setText(
-        "industryPosition",
-        data.position
-    );
-
-
-    setText(
-        "industryProfitability",
-        data.profitability
-    );
-
-
-    setText(
-        "industryMoat",
-        data.moat
-    );
-
-
-    setText(
-        "industryDescription",
-        data.description
-    );
-
-
-    setText(
-        "rankRevenue",
-        formatRank(data.rank_revenue)
-    );
-
-    setText(
-        "rankProfit",
-        formatRank(data.rank_profit)
-    );
-
-    setText(
-        "rankROE",
-        formatRank(data.rank_roe)
-    );
-
-    setText(
-        "rankOverall",
-        formatRank(data.rank_overall)
-    );
-
-
-    const competitors =
-        data.competitors || [];
-
-
-    const container =
-        document.getElementById(
-            "competitorGrid"
-        );
-
-
-    if (!competitors.length) {
-
-        container.innerHTML =
-            `<div>
-                <strong>—</strong>
-                <span>暂无竞争对手数据</span>
-             </div>`;
-
-        return;
-    }
-
-
-    container.innerHTML =
-        competitors.map(
-            item => `
-
-                <div>
-
-                    <strong>
-                        ${escapeHTML(
-                item.name ?? "—"
-            )}
-                    </strong>
-
-                    <span>
-                        ${escapeHTML(
-                item.symbol ?? "—"
-            )}
-                    </span>
-
-                </div>
-
-            `
-        ).join("");
-
+    renderDataQuality();
 }
-
-
 
 /* =========================================================
    技术指标
@@ -2054,12 +1792,10 @@ async function loadAI() {
 
     }
     catch (error) {
-
-        console.warn(
-            "AI研究加载失败:",
-            error
-        );
-
+        console.warn("AI研究加载失败:", error);
+        renderAIUnavailable(error.message);
+        recordDataQuality("AI 研究", "未接入", "—", "—", "未生成预测；" + error.message);
+        renderDataQuality();
     }
 
 }
@@ -2071,116 +1807,52 @@ async function loadAI() {
 ========================================================= */
 
 function renderAI(data) {
-
     if (!data) {
+        renderAIUnavailable("AI 研究服务尚未接入，未生成三年盈利预测或估值情景。");
         return;
     }
 
+    setText("aiConclusion", data.conclusion || "暂无 AI 研究结论");
+    setText("aiSummary", data.summary || "暂无 AI 分析摘要。");
+    setText("aiFundamental", data.fundamental);
+    setText("aiFundamentalDesc", data.fundamental_description);
+    setText("aiGrowth", data.growth);
+    setText("aiGrowthDesc", data.growth_description);
+    setText("aiValuation", data.valuation);
+    setText("aiValuationDesc", data.valuation_description);
+    setText("aiTechnical", data.technical);
+    setText("aiTechnicalDesc", data.technical_description);
+    setText("aiFundamentalAnalysis", data.fundamental_analysis || "暂无数据。");
+    setText("aiValuationAnalysis", data.valuation_analysis || "暂无数据。");
+    setText("aiTechnicalAnalysis", data.technical_analysis || "暂无数据。");
 
-    setText(
-        "aiConclusion",
-        data.conclusion
-    );
-
-
-    setText(
-        "aiSummary",
-        data.summary
-    );
-
-
-    setText(
-        "aiFundamental",
-        data.fundamental
-    );
-
-    setText(
-        "aiFundamentalDesc",
-        data.fundamental_description
-    );
-
-
-    setText(
-        "aiGrowth",
-        data.growth
-    );
-
-    setText(
-        "aiGrowthDesc",
-        data.growth_description
-    );
-
-
-    setText(
-        "aiValuation",
-        data.valuation
-    );
-
-    setText(
-        "aiValuationDesc",
-        data.valuation_description
-    );
-
-
-    setText(
-        "aiTechnical",
-        data.technical
-    );
-
-    setText(
-        "aiTechnicalDesc",
-        data.technical_description
-    );
-
-
-    setText(
-        "aiFundamentalAnalysis",
-        data.fundamental_analysis
-    );
-
-
-    setText(
-        "aiValuationAnalysis",
-        data.valuation_analysis
-    );
-
-
-    setText(
-        "aiTechnicalAnalysis",
-        data.technical_analysis
-    );
-
-
-    const riskList =
-        document.getElementById(
-            "aiRiskList"
-        );
-
-
-    const risks =
-        data.risks || [];
-
-
-    if (!risks.length) {
-
-        riskList.innerHTML =
-            "<li>暂无风险数据</li>";
-
-        return;
+    const risks = Array.isArray(data.risks) ? data.risks : [];
+    const riskList = document.getElementById("aiRiskList");
+    if (riskList) {
+        riskList.innerHTML = risks.length
+            ? risks.map(risk => `<li>${escapeHTML(risk)}</li>`).join("")
+            : "<li>暂无经过验证的风险数据</li>";
     }
-
-
-    riskList.innerHTML =
-        risks.map(
-            risk =>
-                `<li>
-                    ${escapeHTML(risk)}
-                 </li>`
-        ).join("");
-
 }
 
-
+function renderAIUnavailable(message) {
+    setText("aiConclusion", "AI 研究服务未接入");
+    setText("aiSummary", message || "暂无模型生成的研究结果。");
+    setText("aiFundamental", "—");
+    setText("aiFundamentalDesc", "暂无模型输出");
+    setText("aiGrowth", "—");
+    setText("aiGrowthDesc", "暂无模型输出");
+    setText("aiValuation", "—");
+    setText("aiValuationDesc", "暂无模型输出");
+    setText("aiTechnical", "—");
+    setText("aiTechnicalDesc", "暂无模型输出");
+    setText("aiFundamentalAnalysis", "暂无基于真实数据生成的基本面研究。");
+    setText("aiValuationAnalysis", "暂无基于可验证预测生成的估值分析。");
+    setText("aiTechnicalAnalysis", "暂无模型生成的技术分析。");
+    setText("aiForecastStatus", "模型服务未接入");
+    const risks = document.getElementById("aiRiskList");
+    if (risks) risks.innerHTML = "<li>尚无模型输出；不将空白风险列表解释为没有风险。</li>";
+}
 
 /* =========================================================
    研究评分
@@ -2285,6 +1957,55 @@ function updateScoreBar(
 }
 
 
+
+/* =========================================================
+   数据来源与质量记录
+========================================================= */
+
+function formatDateTime(value) {
+    if (!value) return "—";
+    const date = new Date(value);
+    if (Number.isNaN(date.getTime())) return String(value);
+    return date.toLocaleString("zh-CN", { hour12: false });
+}
+
+function recordDataQuality(domain, source, reportDate, fetchedAt, status) {
+    researchQualityRecords = researchQualityRecords.filter(item => item.domain !== domain);
+    researchQualityRecords.push({
+        domain,
+        source: source || "未提供",
+        reportDate: reportDate || "—",
+        fetchedAt: fetchedAt || "—",
+        status: status || "状态未知"
+    });
+}
+
+function renderDataQuality() {
+    const tbody = document.getElementById("dataQualityTableBody");
+    if (!tbody) return;
+
+    if (!researchQualityRecords.length) {
+        tbody.innerHTML = '<tr><td colspan="5">等待数据加载</td></tr>';
+        return;
+    }
+
+    tbody.innerHTML = researchQualityRecords.map(item => `
+        <tr>
+            <td>${escapeHTML(item.domain)}</td>
+            <td>${escapeHTML(item.source)}</td>
+            <td>${escapeHTML(item.reportDate)}</td>
+            <td>${escapeHTML(item.fetchedAt)}</td>
+            <td>${escapeHTML(item.status)}</td>
+        </tr>
+    `).join("");
+
+    const available = researchQualityRecords.filter(
+        item => !item.status.includes("失败") && !item.status.includes("未接入")
+    ).length;
+    setText("dataQualitySummary",
+        `已记录 ${researchQualityRecords.length} 个数据域，其中 ${available} 个数据域已返回数据。数据采集时间不等于供应商原始发布时间。`
+    );
+}
 
 /* =========================================================
    研究 Tab
