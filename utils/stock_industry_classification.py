@@ -362,3 +362,72 @@ def get_category_stocks(
             mask = df[name_columns].eq(value).any(axis=1)
 
     return df.loc[mask, "code"].drop_duplicates().tolist()
+
+
+def search_stock_universe(
+    keyword: str,
+    limit: int = 20,
+    offset: int = 0,
+) -> list[dict[str, str]]:
+    """在中证行业分类成分数据中搜索证券；不依赖任何行情 Provider。"""
+    value = str(keyword).strip()
+    if not value:
+        return []
+    limit = max(1, min(int(limit), 100))
+    offset = max(0, int(offset))
+
+    df = _get_cached_data()
+    mask = (
+        df["code"].astype(str).str.contains(value, case=False, regex=False)
+        | df["name"].astype(str).str.contains(value, case=False, regex=False)
+    )
+    matched = df.loc[mask].drop_duplicates(subset=["code"]).copy()
+    if matched.empty:
+        return []
+
+    matched["_exact"] = matched["code"].eq(value) | matched["name"].eq(value)
+    matched = matched.sort_values(
+        by=["_exact", "code"], ascending=[False, True], kind="stable"
+    )
+
+    rows: list[dict[str, str]] = []
+    for _, row in matched.iloc[offset:offset + limit].iterrows():
+        rows.append({
+            "symbol": str(row["code"]),
+            "name": str(row["name"]),
+            "industry_level_1": str(row.get("l1", "")),
+            "industry_level_2": str(row.get("l2", "")),
+            "industry_level_3": str(row.get("l3", "")),
+            "industry_level_4": str(row.get("l4", "")),
+            "industry_standard": IndustryStandard.CSI.value,
+            "source": "中证指数",
+        })
+    return rows
+
+
+def get_stocks_by_codes(symbols: list[str]) -> list[dict[str, str]]:
+    """按代码从中证分类数据中批量读取证券简称及行业归属。"""
+    normalized = {_normalize_stock_code(symbol) for symbol in symbols}
+    if not normalized:
+        return []
+
+    df = _get_cached_data()
+    matched = df[df["code"].isin(normalized)].drop_duplicates(subset=["code"])
+    rows_by_code = {
+        str(row["code"]): {
+            "symbol": str(row["code"]),
+            "name": str(row["name"]),
+            "industry_level_1": str(row.get("l1", "")),
+            "industry_level_2": str(row.get("l2", "")),
+            "industry_level_3": str(row.get("l3", "")),
+            "industry_level_4": str(row.get("l4", "")),
+            "industry_standard": IndustryStandard.CSI.value,
+            "source": "中证指数",
+        }
+        for _, row in matched.iterrows()
+    }
+    return [
+        rows_by_code[code]
+        for code in map(_normalize_stock_code, symbols)
+        if code in rows_by_code
+    ]
