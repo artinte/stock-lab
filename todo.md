@@ -188,3 +188,135 @@
 - [ ] 每个指标和策略必须有明确公式、数据来源和时间口径。
 - [ ] 每个回测结果必须能够通过配置和数据版本复现。
 - [ ] 不将未经验证的功能标记为已完成。
+
+## P0：架构收敛与多券商扩展（本轮新增）
+
+本节优先级高于新增分析功能。现有目录已包含 `infra/gateways`、`infra/providers`、`infra/managers`、`core/models` 和 `infra/service`；已有 GatewayRegistry、DataManager、StockManager，以及银河、腾讯、AkShare 等 Provider。先复用这些实现，再逐步修正边界。
+
+### A. 明确三种不同的适配器
+
+- [ ] **MarketDataProvider**：行情、K 线、盘口、指数、ETF 行情。
+- [ ] **FundamentalDataProvider**：财务报表、估值原始字段、公司资料、股本、行业分类、公告数据。
+- [ ] **BrokerAdapter**：交易账户、资金、持仓、委托、撤单、成交、交易费用和交易状态。
+- [ ] 禁止把“能提供行情的数据源”默认视为“能交易的券商”。银河等机构可按实际能力分别实现行情接口和交易接口。
+- [ ] 研究、因子、回测代码只依赖领域模型和接口，不直接依赖任何 Provider SDK。
+
+### B. 多券商接口契约
+
+- [ ] 定义统一连接生命周期：connect、disconnect、health_check。
+- [ ] 定义账户接口：get_accounts、get_balance、get_positions。
+- [ ] 定义订单接口：place_order、cancel_order、get_order、list_orders。
+- [ ] 定义成交接口：list_trades，并支持推送回报或主动轮询。
+- [ ] 定义标准 OrderRequest：账户、证券、方向、数量、价格类型、限价、有效期、客户端幂等 ID。
+- [ ] 定义标准 Order、Execution、Position、Account 模型，不能将下单响应直接当作成交记录。
+- [ ] 定义订单状态机：待提交、已提交、已确认、部分成交、全部成交、撤单中、已撤、拒单、失败。
+- [ ] 定义券商能力声明：支持市场、资产类别、订单类型、撤单、推送、模拟交易等。
+- [ ] 每家券商单独实现 BrokerAdapter；新增券商不应修改策略、研究和回测代码。
+- [ ] 建立 FakeBroker，用于不连接真实账户的自动化测试。
+
+### C. 多数据源配置与路由
+
+- [ ] 支持多个 Provider 实例同时存在，不使用单一全局 active_provider 限制系统。
+- [ ] 区分 Provider 类型和连接实例 ID，例如 provider_type 与 provider_instance_id。
+- [ ] 支持按数据类别配置主源、备用源和优先级；行情、财务、指数成分可以使用不同来源。
+- [ ] Provider 声明能力与覆盖范围；不支持、无权限、缺失、停牌、限流和服务故障必须区分。
+- [ ] 对关键字段记录 source、event_time、published_at、received_at、currency、unit、adjustment 和 quality。
+- [ ] 建立多源交叉校验，不允许备用源数据静默覆盖主源数据。
+- [ ] 增加超时、限流、重试、熔断和缓存；交易下单重试必须依赖幂等机制。
+- [ ] 凭据只从环境变量或本地忽略配置读取，日志不得输出密钥。
+
+### D. 当前代码需要优先核查的架构问题
+
+- [ ] DataManager 当前默认同时创建股票和 Crypto Manager；改为按需装配，股票研究不应依赖 Crypto Provider 可用。
+- [ ] GatewayRegistry 当前用同一注册表容纳股票和 Crypto Gateway，内部类型注解却偏向 StockDataGateway；按领域拆分或建立有类型约束的注册机制。
+- [ ] Provider 注册依赖导入副作用；建立显式 Provider 加载清单和启动时注册检查。
+- [ ] 检查 StockDataGateway 中 ETF 成分默认实现、财务接口签名和 Manager 调用的一致性。
+- [ ] API 服务启动时不应硬编码 `DataManager("yinhe")`；由配置选择 Provider，并允许无券商凭据的离线研究模式。
+- [ ] 核查 `infra/trading_pipeline.py` 引用的 `broker_interface`、`BrokerFactory` 是否真实存在、是否有测试、是否与行情 Gateway 完全解耦。
+- [ ] 交易流水不能只保存简化的下单返回值；处理部分成交、重复回报、撤单、拒单、进程崩溃和重启恢复。
+- [ ] 异步队列不能作为订单记录的唯一持久化保障；先持久化订单意图，再异步处理状态更新，并进行券商对账。
+- [ ] README 仍有学习文档、资讯采集、社区发布等旧定位内容；后续统一收敛为量化研究和 AI 分析项目。
+
+### E. MVP 定义（不是 Model-View-Presenter）
+
+README 原有的“MVP 架构”描述的是 Model-View-Presenter 的 UI 分层概念，不等于产品 MVP。产品按以下阶段交付：
+
+#### MVP-0：稳定基线
+- [ ] 完成目录、入口、依赖、数据源、测试和真实调用链盘点。
+- [ ] 修复接口签名、注册、生命周期和配置硬编码问题。
+- [ ] 无外部券商账户也能启动 API、离线研究和测试。
+- [ ] 建立统一证券代码、时间、单位、行情和财务模型规范。
+
+#### MVP-1：多源数据底座
+- [ ] 保留并验证现有银河、腾讯、AkShare 等 Provider，明确每个 Provider 实际支持的能力。
+- [ ] 至少两个行情源通过同一套 Provider 契约测试，并能对同一标的做数据交叉校验。
+- [ ] 支持股票、指数和 ETF 的基础资料与历史行情。
+- [ ] 支持财务三表、披露时间、报告期和 PIT 数据管理。
+- [ ] 统一缓存、持久化、数据质量和来源追溯。
+
+#### MVP-2：量化研究闭环
+- [ ] 完成财务分析、估值、指数/ETF 分析、因子、选股、组合和回测的基本闭环。
+- [ ] 回测处理交易日历、复权、停牌、涨跌停、T+1、手续费和滑点。
+- [ ] 每次研究记录数据版本、参数、代码版本和运行结果，可重复执行。
+
+#### MVP-3：AI 研究助手
+- [ ] AI 基于结构化数据和可追溯来源进行分析，不凭空生成数值。
+- [ ] AI 负责解释、摘要、假设和报告；财务计算、估值和回测由确定性代码执行。
+- [ ] 输出包含数据日期、证据、假设、风险和不确定性，并保存模型及提示词版本。
+
+#### MVP-4：模拟交易与实盘准备（后置）
+- [ ] 先完成 FakeBroker / PaperBroker 和完整订单状态机。
+- [ ] 验证断线恢复、重复回报、部分成交、撤单失败、拒单和日终对账。
+- [ ] 增加账户、单标的、行业、仓位、价格和交易时段风控。
+- [ ] 模拟盘验收后再逐家接入真实券商；实盘默认关闭，必须显式启用。
+
+### F. 目标逻辑架构
+
+```text
+API / CLI / Research UI
+          |
+Application Services
+          |
+Research & Quant Domain
+(company / financial / valuation / index / ETF /
+ factors / strategy / portfolio / backtest)
+          |
+Domain Models + Calculation Core
+          |
+Ports & Adapters
+  |             |              |
+Market Data  Fundamental     Broker
+Providers    Providers       Adapters
+  |             |              |
+Yinhe        Financial       Broker A
+Tencent      Data APIs       Broker B
+AkShare      Company Data    PaperBroker
+  |
+Storage / Cache / Data Quality / PIT
+          |
+AI Research Assistant (调用研究服务，不替代计算核心)
+```
+
+建议目标逻辑模块：`domain`、`providers/market_data`、`providers/fundamental_data`、`providers/broker`、`data`、`research`、`quant`、`ai`、`application`、`interfaces`、`tests`。这是职责划分，不要求立即按此目录整体搬迁。
+
+### G. 验收标准
+
+- [ ] 新增行情/财务数据源，只需实现 Provider 契约、字段映射和测试，不修改研究与回测核心。
+- [ ] 新增券商，只需实现 BrokerAdapter、配置和测试，不修改策略代码。
+- [ ] 没有券商账户或 SDK 时，离线研究和回测仍可运行。
+- [ ] 每个研究结果都能追溯数据源、时间、口径、参数和代码版本。
+- [ ] 数据源故障、字段缺失和数据质量问题不会被静默忽略。
+- [ ] 模拟交易在断线、重启、部分成交和重复回报后仍能恢复一致状态。
+- [ ] 本仓库不再重复维护教材、通用爬虫和内容生产工作流。
+
+### H. 本轮实施顺序
+
+- [ ] 1. 全仓目录和依赖盘点：逐项标记保留、修复、迁移、删除、待确认。
+- [ ] 2. 核查 Broker 相关文件和真实实现，确认当前交易代码是否可运行。
+- [ ] 3. 输出“现状架构图 + 目标架构图 + 接口差异表”。
+- [ ] 4. 修复 DataManager 按需装配、注册机制和配置硬编码。
+- [ ] 5. 定义 MarketDataProvider、FundamentalDataProvider、BrokerAdapter 三套契约。
+- [ ] 6. 为现有 Provider 建立统一契约测试，逐个验证，不一次性替换。
+- [ ] 7. 再清理 README、旧文档入口和非核心职责。
+- [ ] 8. MVP-1 稳定后再进入量化研究闭环；真实券商交易放在最后。
+
