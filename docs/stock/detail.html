@@ -904,8 +904,36 @@
                 </div>
             </div>
             <div class="panel">
-                <h3>竞争对手</h3>
-                <p class="unavailable-state" id="competitorGrid">尚未接入经过验证的同行公司名单及可比数据。</p>
+                <div class="industry-rank-header">
+                    <div>
+                        <h3>行业排名</h3>
+                        <p id="industryRankingMeta">正在获取同行数据...</p>
+                    </div>
+                </div>
+                <div class="industry-dimension-tabs" id="industryRankingDimension" role="tablist" aria-label="行业排名维度">
+                    <button type="button" class="active" role="tab" data-industry-dimension="revenue">营业收入</button>
+                    <button type="button" role="tab" data-industry-dimension="net_profit">净利润</button>
+                    <button type="button" role="tab" data-industry-dimension="net_margin">净利率</button>
+                    <button type="button" role="tab" data-industry-dimension="debt_ratio">资产负债率</button>
+                </div>
+                <div class="industry-ranking-scroll">
+                    <table class="industry-ranking-table">
+                        <thead>
+                            <tr>
+                                <th>排名</th>
+                                <th>公司</th>
+                                <th id="industryRankingValueHeader">营业收入</th>
+                                <th>营收</th>
+                                <th>净利润</th>
+                                <th>净利率</th>
+                            </tr>
+                        </thead>
+                        <tbody id="industryRankingBody">
+                            <tr><td colspan="6">正在加载行业排名...</td></tr>
+                        </tbody>
+                    </table>
+                </div>
+                <p class="unavailable-state" id="competitorGrid"></p>
             </div>
         </section>
 
@@ -1347,7 +1375,7 @@
 
 
     <script src="../js/navigation.js"></script>
-    <script src="../js/stock/stock_detail.js?v=20261221-3"></script>
+    <script src="../js/stock/stock_detail.js?v=20261221-4"></script>
 
     <script src="../js/navigation.js"></script>
 

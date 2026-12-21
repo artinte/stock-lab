@@ -10,6 +10,7 @@ let currentPreviousClose = null;
 let currentFinancialData = null;
 let financialPeriodMode = "annual";
 let financialTrendChart = null;
+let industryRankingRows = [];
 
 /* =========================================================
    页面初始化
@@ -1931,6 +1932,7 @@ async function loadIndustry() {
 
         renderIndustry(data);
         await loadIndustryPeers();
+        await loadIndustryRanking();
 
     }
     catch (error) {
@@ -1967,15 +1969,133 @@ async function loadIndustryPeers() {
             return;
         }
 
+        container.className = "industry-peer-chips";
+        const visiblePeers = peers.slice(0, 12);
         container.innerHTML =
-            `按完整四级分类路径匹配：${escapeHTML(path)}。共 ${peers.length} 家同行候选；分类相同不代表已验证的直接竞争关系。 ` +
-            peers.map(peer =>
-                `<a href="detail.html?symbol=${encodeURIComponent(peer.symbol)}">${escapeHTML(peer.name)}（${escapeHTML(peer.symbol)}）</a>`
-            ).join("、");
+            `<div class="industry-peer-summary">同分类同行候选（${peers.length} 家）</div>` +
+            `<div class="industry-peer-list">` +
+            visiblePeers.map(peer =>
+                `<a href="detail.html?symbol=${encodeURIComponent(peer.symbol)}">${escapeHTML(peer.name)}<small>${escapeHTML(peer.symbol)}</small></a>`
+            ).join("") +
+            (peers.length > visiblePeers.length
+                ? `<span class="industry-peer-more">+${peers.length - visiblePeers.length}</span>`
+                : "") +
+            `</div>`;
     } catch (error) {
         console.warn("同行候选加载失败:", error);
         container.textContent = `同行候选加载失败：${error.message}`;
     }
+}
+
+async function loadIndustryRanking() {
+    const tabs = document.getElementById("industryRankingDimension");
+    const tbody = document.getElementById("industryRankingBody");
+    const meta = document.getElementById("industryRankingMeta");
+    if (!tbody) return;
+
+    try {
+        const result = await requestAPI(
+            `/api/industry/ranking/${encodeURIComponent(currentSymbol)}`
+        );
+        if (!result || result.success === false) {
+            throw new Error(result?.detail || result?.message || "行业排名数据不可用");
+        }
+
+        industryRankingRows = Array.isArray(result.data) ? result.data : [];
+        const path = Array.isArray(result.classification_path)
+            ? result.classification_path.join(" / ")
+            : "";
+        setText(
+            "industryRankingMeta",
+            `${path ? path + " · " : ""}共 ${industryRankingRows.length} 家同行候选`
+        );
+
+        if (tabs) {
+            tabs.querySelectorAll("[data-industry-dimension]").forEach(button => {
+                button.onclick = () => {
+                    tabs.querySelectorAll("[data-industry-dimension]").forEach(item => {
+                        item.classList.toggle("active", item === button);
+                        item.setAttribute("aria-selected", item === button ? "true" : "false");
+                    });
+                    renderIndustryRanking(button.dataset.industryDimension);
+                };
+            });
+        }
+        renderIndustryRanking("revenue");
+    } catch (error) {
+        console.warn("行业排名加载失败:", error);
+        tbody.innerHTML = `<tr><td colspan="6">行业排名加载失败：${escapeHTML(error.message)}</td></tr>`;
+        setText("industryRankingMeta", "暂无可用排名数据");
+    }
+}
+
+function renderIndustryRanking(dimension) {
+    const tbody = document.getElementById("industryRankingBody");
+    if (!tbody) return;
+
+    const dimensionLabels = {
+        market_cap: "市值",
+        revenue: "营业收入",
+        net_profit: "净利润",
+        net_margin: "净利率",
+        pe_ttm: "市盈率",
+        debt_ratio: "资产负债率"
+    };
+    setText("industryRankingValueHeader", dimensionLabels[dimension] || "排名指标");
+
+    const ascending = dimension === "pe_ttm";
+    const ranked = industryRankingRows
+        .filter(row => {
+            const value = Number(row[dimension]);
+            return Number.isFinite(value);
+        })
+        .sort((a, b) => {
+            const valueA = Number(a[dimension]);
+            const valueB = Number(b[dimension]);
+            return ascending ? valueA - valueB : valueB - valueA;
+        });
+
+    if (!ranked.length) {
+        tbody.innerHTML = '<tr><td colspan="6">该维度暂无可用数据</td></tr>';
+        return;
+    }
+
+    const currentCode = String(currentSymbol || "").replace(/\..*$/, "");
+    tbody.innerHTML = ranked.map((row, index) => {
+        const code = String(row.symbol || "").replace(/\..*$/, "");
+        const isCurrent = code === currentCode;
+        const displayName = isCurrent
+            ? (document.getElementById("stockName")?.textContent?.trim() || row.name || code)
+            : (row.name || code);
+        const dimensionValue =
+            dimension === "pe_ttm"
+                ? formatMultiple(row[dimension])
+                : dimension === "net_margin" || dimension === "debt_ratio"
+                    ? formatPercent(row[dimension], false)
+                    : ["market_cap", "revenue", "net_profit"].includes(dimension)
+                        ? formatAmount(row[dimension])
+                        : "—";
+
+        return `
+            <tr class="${isCurrent ? "is-current" : ""}">
+                <td><span class="industry-rank-number${index < 3 ? " top" : ""}">${index + 1}</span></td>
+                <td><a href="detail.html?symbol=${encodeURIComponent(code)}">${escapeHTML(displayName)}</a><small> ${escapeHTML(code)}</small></td>
+                <td>${dimensionValue}</td>
+                <td>${formatAmount(row.revenue)}</td>
+                <td>${formatAmount(row.net_profit)}</td>
+                <td>${formatPercent(row.net_margin, false)}</td>
+            </tr>
+        `;
+    }).join("");
+
+    const currentRankIndex = ranked.findIndex(row =>
+        String(row.symbol || "").replace(/\..*$/, "") === currentCode
+    );
+    const currentRankText = currentRankIndex >= 0
+        ? `行业第${currentRankIndex + 1}名`
+        : "暂无排名";
+    setText("industryRank", currentRankText);
+    setText("industryResearchRank", currentRankText);
 }
 
 /* =========================================================
@@ -1997,7 +2117,7 @@ function renderIndustry(data) {
     setText("detailIndustry", levels[levels.length - 1] || "暂无行业分类");
     setText("industryPath", path);
     setText("industryDescription", levels.length
-        ? "以上为已获取的行业分类信息。行业排名、市场地位、竞争壁垒和同行比较尚未接入真实数据。"
+        ? "以上为已获取的行业分类信息。行业排名支持按营业收入、净利润、净利率和资产负债率切换。"
         : "暂无可用行业分类数据。");
     setText("industryRank", "暂无数据");
     setText("industryResearchRank", "暂无数据");

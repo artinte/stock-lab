@@ -1646,6 +1646,192 @@ body {
 
 }
 
+.industry-rank-header {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 16px;
+    margin-bottom: 14px;
+}
+
+.industry-rank-header h3,
+.industry-rank-header p {
+    margin: 0;
+}
+
+.industry-rank-header p {
+    margin-top: 5px;
+    color: var(--stock-muted);
+    font-size: 12px;
+}
+
+.industry-dimension-tabs {
+    display: inline-flex;
+    align-items: center;
+    gap: 4px;
+    margin-bottom: 14px;
+    padding: 4px;
+    border: 1px solid var(--stock-border);
+    border-radius: 8px;
+    background: #f8fafc;
+}
+
+.industry-dimension-tabs button {
+    min-height: 32px;
+    border: 0;
+    border-radius: 6px;
+    background: transparent;
+    color: var(--stock-muted);
+    padding: 6px 12px;
+    font-size: 12px;
+    white-space: nowrap;
+    cursor: pointer;
+}
+
+.industry-dimension-tabs button:hover {
+    color: var(--stock-text);
+}
+
+.industry-dimension-tabs button.active {
+    background: #111827;
+    color: #fff;
+    box-shadow: 0 1px 2px rgba(15, 23, 42, .12);
+}
+
+.industry-ranking-scroll {
+    width: 100%;
+    overflow-x: auto;
+    border: 1px solid #edf0f3;
+    border-radius: 8px;
+}
+
+.industry-ranking-table {
+    width: 100%;
+    min-width: 760px;
+    border-collapse: collapse;
+    font-size: 12px;
+}
+
+.industry-ranking-table th,
+.industry-ranking-table td {
+    padding: 11px 10px;
+    border-bottom: 1px solid #f0f1f2;
+    text-align: right;
+    white-space: nowrap;
+}
+
+.industry-ranking-table th {
+    background: #f8f9fa;
+    color: var(--stock-muted);
+    font-size: 11px;
+    font-weight: 600;
+}
+
+.industry-ranking-table th:nth-child(1),
+.industry-ranking-table th:nth-child(2),
+.industry-ranking-table td:nth-child(1),
+.industry-ranking-table td:nth-child(2) {
+    text-align: left;
+}
+
+.industry-ranking-table tr.is-current td {
+    background: #fff7ed;
+    color: #c2410c;
+    font-weight: 700;
+}
+
+.industry-rank-number {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    min-width: 28px;
+    height: 28px;
+    border-radius: 50%;
+    color: var(--stock-muted);
+    background: #f3f4f6;
+    font-variant-numeric: tabular-nums;
+}
+
+.industry-rank-number.top {
+    background: #eff6ff;
+    color: #2563eb;
+}
+
+.industry-ranking-table td:nth-child(2) a {
+    color: inherit;
+    text-decoration: none;
+    font-weight: 600;
+}
+
+.industry-ranking-table td:nth-child(2) small {
+    margin-left: 6px;
+    color: #9ca3af;
+    font-size: 11px;
+}
+
+.industry-ranking-table tr.is-current {
+    box-shadow: inset 3px 0 0 #ea580c;
+}
+
+.industry-peer-chips {
+    margin-top: 12px;
+    padding-top: 12px;
+    border-top: 1px solid #f0f1f2;
+}
+
+.industry-peer-summary {
+    margin-bottom: 8px;
+    color: var(--stock-muted);
+    font-size: 12px;
+}
+
+.industry-peer-list {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 6px;
+}
+
+.industry-peer-list a,
+.industry-peer-more {
+    display: inline-flex;
+    align-items: center;
+    gap: 5px;
+    min-height: 28px;
+    border: 1px solid #e5e7eb;
+    border-radius: 999px;
+    background: #f8fafc;
+    color: #475569;
+    padding: 4px 8px;
+    text-decoration: none;
+    font-size: 11px;
+}
+
+.industry-peer-list a:hover {
+    border-color: #cbd5e1;
+    background: #fff;
+    color: #111827;
+}
+
+.industry-peer-list small {
+    color: #94a3b8;
+    font-size: 10px;
+}
+
+@media (max-width: 600px) {
+    .industry-rank-header {
+        align-items: flex-start;
+    }
+
+    .industry-dimension-tabs {
+        width: 100%;
+        overflow-x: auto;
+    }
+
+    .industry-dimension-tabs button {
+        flex: 1 0 auto;
+    }
+}
+
 
 .industry-layout p {
 
