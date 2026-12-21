@@ -6,6 +6,10 @@
 
 let currentSymbol = null;
 let researchQualityRecords = [];
+let currentPreviousClose = null;
+let currentFinancialData = null;
+let financialPeriodMode = "annual";
+let financialTrendChart = null;
 
 /* =========================================================
    页面初始化
@@ -32,6 +36,7 @@ document.addEventListener("DOMContentLoaded", () => {
     // 页面基础功能
     bindResearchTabs();
     bindPeriodButtons();
+    bindFinancialPeriodButtons();
     renderFavoriteButton();
 
 
@@ -42,6 +47,7 @@ document.addEventListener("DOMContentLoaded", () => {
     loadIntradayVolume();
     loadIndustry();
     loadValuation();
+    loadFinancial();
 
     // 财务报表、技术指标、资讯、公告和 AI 研究暂缓请求。
     // 估值使用银河行情与财务数据，由后端 ValuationAnalyzer 计算。
@@ -381,6 +387,9 @@ async function loadQuote() {
             "quotePrevClose",
             formatNumber(quote.previous_close)
         );
+        currentPreviousClose = Number.isFinite(Number(quote.previous_close))
+            ? Number(quote.previous_close)
+            : null;
 
         setText(
             "quoteAmount",
@@ -579,26 +588,33 @@ async function loadKline(
     const interval = intervalMap[period] || period;
     const limit = isIntraday ? 5000 : 120;
 
-    // 分时不能只查自然日当天：周末、节假日没有交易数据。
-    // 向前查询 10 个自然日，再从返回结果中筛选最新交易日。
-    const query = new URLSearchParams({
-        interval,
-        limit: String(limit)
-    });
+    const endTime = new Date();
+    const startTime = new Date(endTime.getTime());
 
     if (isIntraday) {
-        const endTime = new Date();
-        const startTime = new Date(endTime.getTime() - 10 * 24 * 60 * 60 * 1000);
-        const toLocalDateTime = date => {
-            const pad = value => String(value).padStart(2, "0");
-            return (
-                `${date.getFullYear()}-${pad(date.getMonth() + 1)}-${pad(date.getDate())}T` +
-                `${pad(date.getHours())}:${pad(date.getMinutes())}:${pad(date.getSeconds())}`
-            );
-        };
-        query.set("start_time", toLocalDateTime(startTime));
-        query.set("end_time", toLocalDateTime(endTime));
+        startTime.setDate(startTime.getDate() - 10);
+    } else if (period === "day") {
+        startTime.setFullYear(startTime.getFullYear() - 1);
+    } else if (period === "week") {
+        startTime.setFullYear(startTime.getFullYear() - 3);
+    } else if (period === "month") {
+        startTime.setFullYear(startTime.getFullYear() - 10);
     }
+
+    const toLocalDateTime = date => {
+        const pad = value => String(value).padStart(2, "0");
+        return (
+            `${date.getFullYear()}-${pad(date.getMonth() + 1)}-${pad(date.getDate())}T` +
+            `${pad(date.getHours())}:${pad(date.getMinutes())}:${pad(date.getSeconds())}`
+        );
+    };
+
+    const query = new URLSearchParams({
+        interval,
+        limit: String(limit),
+        start_time: toLocalDateTime(startTime),
+        end_time: toLocalDateTime(endTime)
+    });
 
     try {
         chart.innerHTML = `<div class="data-loading">正在加载行情数据...</div>`;
@@ -647,6 +663,13 @@ function renderKline(data, options = {}) {
         document.getElementById(
             "chartContainer"
         );
+    const technicalSummary =
+        document.getElementById("technicalSummary");
+
+    if (technicalSummary) {
+        technicalSummary.style.display =
+            options.intraday ? "none" : "";
+    }
 
     if (
         !Array.isArray(data) ||
@@ -671,7 +694,7 @@ function renderKline(data, options = {}) {
             id="klineChart"
             style="
                 width: 100%;
-                height: 360px;
+                height: 100%;
             "
         ></div>`;
 
@@ -767,6 +790,24 @@ function renderKline(data, options = {}) {
                 Number(item.volume) || 0
         );
 
+    /*
+     * 分时均价：累计成交额 / 累计成交量。
+     * 与普通移动平均线不同，它会随着当天交易持续重新计算。
+     */
+    let cumulativeVolume = 0;
+    let cumulativeAmount = 0;
+    const intradayAverageData = sortedData.map(item => {
+        const volume = Number(item.volume) || 0;
+        const amount = Number(item.amount);
+        cumulativeVolume += volume;
+        cumulativeAmount += Number.isFinite(amount)
+            ? amount
+            : volume * (Number(item.close) || 0);
+        return cumulativeVolume > 0
+            ? Number((cumulativeAmount / cumulativeVolume).toFixed(4))
+            : null;
+    });
+
 
     /*
      * 成交量颜色
@@ -806,13 +847,46 @@ function renderKline(data, options = {}) {
 
         animation: false,
 
+        legend: {
+            show: !options.intraday,
+            top: 2,
+            left: 8,
+            itemWidth: 14,
+            itemHeight: 2,
+            itemGap: 14,
+            textStyle: {
+                color: "#6b7280",
+                fontSize: 11
+            }
+        },
+
         tooltip: {
 
             trigger: "axis",
 
             axisPointer: {
-                type: "cross"
+                type: "cross",
+                crossStyle: {
+                    color: "#94a3b8",
+                    width: 1,
+                    type: "dashed"
+                },
+                label: {
+                    backgroundColor: "#334155",
+                    color: "#fff",
+                    fontSize: 11
+                }
             },
+            backgroundColor: "rgba(255,255,255,.96)",
+            borderColor: "#dfe3e8",
+            borderWidth: 1,
+            padding: [10, 12],
+            textStyle: {
+                color: "#334155",
+                fontSize: 12,
+                lineHeight: 18
+            },
+            extraCssText: "box-shadow:0 8px 24px rgba(15,23,42,.12);border-radius:6px;",
 
             formatter: function (params) {
 
@@ -824,6 +898,18 @@ function renderKline(data, options = {}) {
 
                 if (!item) {
                     return "";
+                }
+
+                if (options.intraday) {
+                    return `
+                        <div>
+                            <strong>${formatKlineTooltipTime(item.timestamp)}</strong>
+                            <div>最新价：${formatNumber(item.close)}</div>
+                            <div>均价：${formatNumber(intradayAverageData[index])}</div>
+                            <div>成交量：${formatVolume(item.volume)}</div>
+                            <div>成交额：${formatAmount(item.amount)}</div>
+                        </div>
+                    `;
                 }
 
                 return `
@@ -889,220 +975,361 @@ function renderKline(data, options = {}) {
         },
 
 
-        grid: [
-            {
-                left: 60,
-                right: 20,
-                top: 20,
-                height: "65%"
-            },
-
-            {
-                left: 60,
-                right: 20,
-                top: "76%",
-                height: "16%"
-            }
-        ],
-
-
-        xAxis: [
-
-            {
-                type: "category",
-
-                data: dates,
-
-                boundaryGap: true,
-
-                axisLine: {
-                    lineStyle: {
-                        color: "#d1d5db"
-                    }
+        grid: options.intraday
+            ? [
+                {
+                    left: 8,
+                    right: 64,
+                    top: 28,
+                    height: "58%"
                 },
-
-                axisLabel: {
-                    color: "#6b7280",
-                    hideOverlap: true
+                {
+                    left: 8,
+                    right: 64,
+                    top: "72%",
+                    height: "14%"
                 }
-            },
-
-            {
-                type: "category",
-
-                gridIndex: 1,
-
-                data: dates,
-
-                boundaryGap: true,
-
-                axisLabel: {
-                    show: false
+            ]
+            : [
+                {
+                    left: 8,
+                    right: 64,
+                    top: 38,
+                    height: "58%"
                 },
-
-                axisLine: {
-                    show: false
+                {
+                    left: 8,
+                    right: 64,
+                    top: "70%",
+                    height: "17%"
                 }
-            }
-        ],
+            ],
 
 
-        yAxis: [
-
-            {
-                scale: true,
-
-                splitArea: {
-                    show: false
+        xAxis: options.intraday
+            ? [
+                {
+                    type: "category",
+                    data: dates,
+                    boundaryGap: false,
+                    axisTick: { alignWithLabel: true },
+                    axisLine: { lineStyle: { color: "#d1d5db" } },
+                    axisLabel: { show: false }
                 },
-
-                axisLabel: {
-                    color: "#6b7280"
-                },
-
-                splitLine: {
-                    lineStyle: {
-                        color: "#f0f0f0"
+                {
+                    type: "category",
+                    gridIndex: 1,
+                    data: dates,
+                    boundaryGap: false,
+                    axisTick: { alignWithLabel: true },
+                    axisLine: { lineStyle: { color: "#d1d5db" } },
+                    axisLabel: {
+                        color: "#6b7280",
+                        fontSize: 11,
+                        margin: 8,
+                        interval: 0,
+                        formatter: (value, index) => {
+                            if (value === "09:30" || value === "11:30" || value === "15:00") return value;
+                            if (value === "10:30" || value === "14:00") return value;
+                            if (index === dates.length - 1) return value;
+                            return "";
+                        }
                     }
                 }
-            },
-
-            {
-                scale: true,
-
-                gridIndex: 1,
-
-                axisLabel: {
-                    color: "#9ca3af"
+            ]
+            : [
+                {
+                    type: "category",
+                    data: dates,
+                    boundaryGap: true,
+                    axisLine: { lineStyle: { color: "#d1d5db" } },
+                    axisLabel: {
+                        color: "#6b7280",
+                        fontSize: 11,
+                        hideOverlap: true,
+                        margin: 10
+                    }
                 },
-
-                splitLine: {
-                    show: false
+                {
+                    type: "category",
+                    gridIndex: 1,
+                    data: dates,
+                    boundaryGap: true,
+                    axisLabel: { show: false },
+                    axisLine: { show: false }
                 }
-            }
-        ],
+            ],
 
 
-        dataZoom: [
+        yAxis: options.intraday
+            ? [
+                (currentPreviousClose
+                    ? (() => {
+                    const baseline = currentPreviousClose;
+                    return {
+                        scale: true,
+                        position: "right",
+                        min: value => value.min - Math.max((value.max - value.min) * 0.35, baseline * 0.002),
+                        max: value => value.max + Math.max((value.max - value.min) * 0.35, baseline * 0.002),
+                        splitNumber: 4,
+                        axisLabel: {
+                            color: "#6b7280",
+                            fontSize: 11,
+                            margin: 8,
+                            formatter: value => Number(value).toFixed(2)
+                        },
+                        splitLine: {
+                            lineStyle: { color: "#e9edf2" }
+                        }
+                    };
+                    })()
+                    : {
+                    scale: true,
+                    position: "right",
+                    splitNumber: 4,
+                    axisLabel: {
+                        color: "#6b7280",
+                        fontSize: 11,
+                        margin: 8,
+                        formatter: value => Number(value).toFixed(2)
+                    },
+                    splitLine: {
+                        lineStyle: { color: "#e9edf2" }
+                    }
+                    }),
+                {
+                    scale: true,
+                    gridIndex: 1,
+                    position: "right",
+                    splitNumber: 2,
+                    axisLabel: {
+                        color: "#9ca3af",
+                        fontSize: 10,
+                        margin: 6,
+                        formatter: value => {
+                            if (value >= 100000000) {
+                                return `${(value / 100000000).toFixed(value % 100000000 === 0 ? 0 : 1)}亿`;
+                            }
+                            if (value >= 10000) {
+                                return `${(value / 10000).toFixed(0)}万`;
+                            }
+                            return "";
+                        }
+                    },
+                    splitLine: { show: false },
+                    axisLine: { show: false },
+                    axisTick: { show: false }
+                }
+            ]
+            : [
+                {
+                    scale: true,
+                    position: "right",
+                    splitArea: { show: false },
+                    interval: (() => {
+                        const candleValues = sortedData.flatMap(item => [
+                            Number(item.low),
+                            Number(item.high)
+                        ]).filter(Number.isFinite);
+                        const range = candleValues.length
+                            ? Math.max(...candleValues) - Math.min(...candleValues)
+                            : 1;
+                        const rough = range / 4;
+                        if (rough <= 0.1) return 0.1;
+                        if (rough <= 0.2) return 0.2;
+                        if (rough <= 0.5) return 0.5;
+                        if (rough <= 1) return 1;
+                        return Math.ceil(rough);
+                    })(),
+                    axisLabel: {
+                        color: "#6b7280",
+                        fontSize: 11,
+                        margin: 8,
+                        formatter: value => Number(value).toFixed(2)
+                    },
+                    splitLine: {
+                        lineStyle: { color: "#f0f0f0" }
+                    }
+                },
+                {
+                    scale: true,
+                    gridIndex: 1,
+                    position: "right",
+                    min: 0,
+                    max: (() => {
+                        const max = Math.max(...volumes, 0);
+                        if (max <= 0) return 1;
+                        const unit = max >= 100000000 ? 100000000 : 10000000;
+                        return Math.ceil(max / unit) * unit;
+                    })(),
+                    interval: (() => {
+                        const max = Math.max(...volumes, 0);
+                        if (max <= 0) return 1;
+                        const unit = max >= 100000000 ? 100000000 : 10000000;
+                        const roundedMax = Math.ceil(max / unit) * unit;
+                        return Math.max(unit, Math.ceil(roundedMax / 3 / unit) * unit);
+                    })(),
+                    axisLabel: {
+                        color: "#9ca3af",
+                        fontSize: 10,
+                        margin: 6,
+                        formatter: value => {
+                            if (value >= 100000000) {
+                                return `${(value / 100000000).toFixed(value % 100000000 === 0 ? 0 : 1)}亿`;
+                            }
+                            if (value >= 10000) return `${(value / 10000).toFixed(0)}万`;
+                            return "";
+                        }
+                    },
+                    splitLine: { show: false }
+                }
+            ],
 
-            {
-                type: "inside",
 
-                xAxisIndex: [
-                    0,
-                    1
-                ],
-
-                start:
-                    sortedData.length > 60
-                        ? 50
+        dataZoom: options.intraday
+            ? []
+            : [
+                {
+                    type: "inside",
+                    xAxisIndex: [0, 1],
+                    start: sortedData.length > 60
+                        ? Math.round(((sortedData.length - 60) / sortedData.length) * 100)
                         : 0,
-
-                end: 100
-            },
-
-            {
-                type: "slider",
-
-                xAxisIndex: [
-                    0,
-                    1
-                ],
-
-                bottom: 5,
-
-                height: 18,
-
-                start:
-                    sortedData.length > 60
-                        ? 50
+                    end: 100
+                },
+                {
+                    type: "slider",
+                    xAxisIndex: [0, 1],
+                    bottom: 0,
+                    height: 14,
+                    borderColor: "#e5e7eb",
+                    backgroundColor: "#fafafa",
+                    fillerColor: "rgba(37,99,235,.10)",
+                    handleStyle: {
+                        color: "#94a3b8",
+                        borderColor: "#94a3b8"
+                    },
+                    moveHandleStyle: {
+                        color: "#94a3b8"
+                    },
+                    textStyle: {
+                        color: "#94a3b8",
+                        fontSize: 10
+                    },
+                    dataBackground: {
+                        lineStyle: { color: "#cbd5e1", width: 1 },
+                        areaStyle: { color: "#f1f5f9" }
+                    },
+                    start: sortedData.length > 60
+                        ? Math.round(((sortedData.length - 60) / sortedData.length) * 100)
                         : 0,
-
-                end: 100
-            }
-        ],
+                    end: 100
+                }
+            ],
 
 
         series: [
 
-            {
-                name: "K线",
+            ...(options.intraday
+                ? [
+                    {
+                        name: "分时",
+                        type: "line",
+                        data: closes,
+                        smooth: false,
+                        symbol: "none",
+                        lineStyle: { width: 1.8, color: "#f59e0b" },
+                        itemStyle: { color: "#f59e0b" },
+                        z: 4
+                    },
+                    {
+                        name: "均价",
+                        type: "line",
+                        data: intradayAverageData,
+                        smooth: false,
+                        symbol: "none",
+                        lineStyle: { width: 1.4, color: "#8b5cf6" },
+                        itemStyle: { color: "#8b5cf6" },
+                        z: 3
+                    },
+                    {
+                        name: "成交量",
+                        type: "bar",
+                        xAxisIndex: 1,
+                        yAxisIndex: 1,
+                        barMaxWidth: 3,
+                        data: volumeData,
+                        itemStyle: {
+                            borderWidth: 0
+                        }
+                    }
+                ]
+                : [{
+                    name: "K线",
+                    type: "candlestick",
+                    data: candles,
+                    barWidth: sortedData.length > 100 ? "55%" : "62%",
+                    itemStyle: {
+                        color: "#ef4444",
+                        color0: "#22c55e",
+                        borderColor: "#ef4444",
+                        borderColor0: "#22c55e"
+                    }
+                }]),
 
-                type: "candlestick",
-
-                data: candles,
-
-                itemStyle: {
-
-                    color: "#ef4444",
-
-                    color0: "#22c55e",
-
-                    borderColor: "#ef4444",
-
-                    borderColor0: "#22c55e"
+            ...(options.intraday ? [] : [
+                {
+                    name: "MA5",
+                    type: "line",
+                    data: ma5Data,
+                    smooth: false,
+                    showSymbol: false,
+                    connectNulls: false,
+                    lineStyle: { width: 1.8, color: "#f59e0b" },
+                    itemStyle: { color: "#f59e0b" },
+                    z: 3
+                },
+                {
+                    name: "MA10",
+                    type: "line",
+                    data: ma10Data,
+                    smooth: false,
+                    showSymbol: false,
+                    connectNulls: false,
+                    lineStyle: { width: 1.8, color: "#0f9d8a" },
+                    itemStyle: { color: "#0f9d8a" },
+                    z: 3
+                },
+                {
+                    name: "MA20",
+                    type: "line",
+                    data: ma20Data,
+                    smooth: false,
+                    showSymbol: false,
+                    connectNulls: false,
+                    lineStyle: { width: 1.8, color: "#2563eb" },
+                    itemStyle: { color: "#2563eb" },
+                    z: 3
+                },
+                {
+                    name: "MA60",
+                    type: "line",
+                    data: ma60Data,
+                    smooth: false,
+                    showSymbol: false,
+                    connectNulls: false,
+                    lineStyle: { width: 1.8, color: "#8b5cf6" },
+                    itemStyle: { color: "#8b5cf6" },
+                    z: 3
+                },
+                {
+                    name: "成交量",
+                    type: "bar",
+                    xAxisIndex: 1,
+                    yAxisIndex: 1,
+                    data: volumeData
                 }
-            },
-
-            {
-                name: "MA5",
-                type: "line",
-                data: ma5Data,
-                smooth: false,
-                showSymbol: false,
-                connectNulls: false,
-                lineStyle: { width: 1.8, color: "#f59e0b" },
-                itemStyle: { color: "#f59e0b" },
-                z: 3
-            },
-
-            {
-                name: "MA10",
-                type: "line",
-                data: ma10Data,
-                smooth: false,
-                showSymbol: false,
-                connectNulls: false,
-                lineStyle: { width: 1.8, color: "#0f9d8a" },
-                itemStyle: { color: "#0f9d8a" },
-                z: 3
-            },
-
-            {
-                name: "MA20",
-                type: "line",
-                data: ma20Data,
-                smooth: false,
-                showSymbol: false,
-                connectNulls: false,
-                lineStyle: { width: 1.8, color: "#2563eb" },
-                itemStyle: { color: "#2563eb" },
-                z: 3
-            },
-
-            {
-                name: "MA60",
-                type: "line",
-                data: ma60Data,
-                smooth: false,
-                showSymbol: false,
-                connectNulls: false,
-                lineStyle: { width: 1.8, color: "#8b5cf6" },
-                itemStyle: { color: "#8b5cf6" },
-                z: 3
-            },
-
-            {
-                name: "成交量",
-
-                type: "bar",
-
-                xAxisIndex: 1,
-
-                yAxisIndex: 1,
-
-                data: volumeData
-            }
+            ])
 
         ]
 
@@ -1298,12 +1525,216 @@ async function loadFinancial() {
     }
 }
 
+function bindFinancialPeriodButtons() {
+    document.querySelectorAll("[data-financial-period]").forEach(button => {
+        button.addEventListener("click", () => {
+            document.querySelectorAll("[data-financial-period]").forEach(item => {
+                item.classList.toggle("active", item === button);
+            });
+            financialPeriodMode = button.dataset.financialPeriod || "annual";
+            if (currentFinancialData) {
+                renderFinancial(currentFinancialData);
+            }
+        });
+    });
+}
+
+function getRecentFinancialRows(rows, mode) {
+    const datedRows = rows
+        .map(row => ({ ...row }))
+        .filter(row => /^\d{8}$/.test(String(row.report_date || "")))
+        .sort((a, b) => String(b.report_date).localeCompare(String(a.report_date)));
+
+    if (!datedRows.length) return [];
+
+    const latestYear = Number(String(datedRows[0].report_date).slice(0, 4));
+    const earliestYear = latestYear - 9;
+    let recentRows = datedRows.filter(row => {
+        const year = Number(String(row.report_date).slice(0, 4));
+        return year >= earliestYear && year <= latestYear;
+    });
+
+    if (mode === "annual") {
+        recentRows = recentRows.filter(row =>
+            String(row.report_date).slice(4, 8) === "1231"
+        );
+    }
+
+    return recentRows;
+}
+
+function renderFinancialTrendChart(rows) {
+    const element = document.getElementById("financialTrendChart");
+    if (!element) return;
+
+    if (typeof echarts === "undefined") return;
+
+    if (!financialTrendChart) {
+        financialTrendChart = echarts.init(element);
+        window.addEventListener("resize", () => {
+            if (financialTrendChart) financialTrendChart.resize();
+        });
+    }
+    requestAnimationFrame(() => {
+        if (financialTrendChart) financialTrendChart.resize();
+    });
+
+    const chartRows = rows
+        .slice()
+        .sort((a, b) =>
+            String(a.report_date || "").localeCompare(
+                String(b.report_date || "")
+            )
+        );
+
+    const visibleChartRows = financialPeriodMode === "quarter"
+        ? chartRows.slice(-16)
+        : chartRows;
+
+    if (!visibleChartRows.length) {
+        financialTrendChart.clear();
+        return;
+    }
+
+    const labels = visibleChartRows.map(row =>
+        financialPeriodMode === "annual"
+            ? String(row.report_date || "").slice(0, 4)
+            : (row.period || String(row.report_date || ""))
+    );
+    const revenue = visibleChartRows.map(row =>
+        row.revenue == null ? null : Number((Number(row.revenue) / 100000000).toFixed(2))
+    );
+    const profit = visibleChartRows.map(row =>
+        row.profit == null ? null : Number((Number(row.profit) / 100000000).toFixed(2))
+    );
+    const netMargin = visibleChartRows.map(row =>
+        row.net_margin == null ? null : Number(row.net_margin)
+    );
+
+    financialTrendChart.setOption({
+        animation: false,
+        color: ["#2563eb", "#ef4444", "#16a34a"],
+        tooltip: {
+            trigger: "axis",
+            axisPointer: { type: "shadow" },
+            backgroundColor: "rgba(255,255,255,.96)",
+            borderColor: "#dfe3e8",
+            borderWidth: 1,
+            padding: [10, 12],
+            textStyle: { color: "#334155", fontSize: 12 }
+        },
+        legend: {
+            show: false
+        },
+        grid: {
+            left: 58,
+            right: 64,
+            top: 24,
+            bottom: financialPeriodMode === "quarter" ? 48 : 36
+        },
+        xAxis: {
+            type: "category",
+            boundaryGap: true,
+            data: labels,
+            axisTick: { alignWithLabel: true },
+            axisLine: { lineStyle: { color: "#d1d5db" } },
+            axisLabel: {
+                color: "#6b7280",
+                fontSize: 11,
+                hideOverlap: true,
+                interval: financialPeriodMode === "quarter" ? 3 : 0
+            }
+        },
+        yAxis: [
+            {
+                type: "value",
+                position: "right",
+                splitNumber: 4,
+                axisLabel: {
+                    color: "#6b7280",
+                    fontSize: 10,
+                    formatter: value => `${Number(value).toLocaleString()}亿`
+                },
+                splitLine: { lineStyle: { color: "#eef0f3" } }
+            },
+            {
+                type: "value",
+                position: "left",
+                min: value => Math.max(0, Math.floor(value.min - 5)),
+                max: value => Math.ceil(value.max + 5),
+                splitNumber: 4,
+                axisLabel: {
+                    color: "#6b7280",
+                    fontSize: 10,
+                    formatter: value => `${value}%`
+                },
+                splitLine: { show: false }
+            }
+        ],
+        dataZoom: [],
+        series: [
+            {
+                name: "营业收入",
+                type: financialPeriodMode === "annual" ? "bar" : "line",
+                yAxisIndex: 0,
+                barMaxWidth: financialPeriodMode === "annual" ? 28 : 10,
+                symbol: "circle",
+                symbolSize: financialPeriodMode === "annual" ? 0 : 3,
+                smooth: false,
+                lineStyle: {
+                    width: 2,
+                    color: "#2563eb"
+                },
+                itemStyle: {
+                    color: "#2563eb",
+                    borderRadius: financialPeriodMode === "annual"
+                        ? [3, 3, 0, 0]
+                        : 0
+                },
+                data: revenue
+            },
+            {
+                name: "归母净利润",
+                type: financialPeriodMode === "annual" ? "bar" : "line",
+                yAxisIndex: 0,
+                barMaxWidth: financialPeriodMode === "annual" ? 28 : 10,
+                symbol: "circle",
+                symbolSize: financialPeriodMode === "annual" ? 0 : 3,
+                smooth: false,
+                lineStyle: {
+                    width: 2,
+                    color: "#ef4444"
+                },
+                itemStyle: {
+                    color: "#ef4444",
+                    borderRadius: financialPeriodMode === "annual"
+                        ? [3, 3, 0, 0]
+                        : 0
+                },
+                data: profit
+            },
+            {
+                name: "净利率",
+                type: "line",
+                yAxisIndex: 1,
+                symbol: "circle",
+                symbolSize: 5,
+                smooth: false,
+                lineStyle: { width: 2, color: "#16a34a" },
+                itemStyle: { color: "#16a34a" },
+                data: netMargin
+            }
+        ]
+    }, true);
+}
+
 /* =========================================================
    财务显示：匹配 StockFinancialService 的真实返回结构
 ========================================================= */
 
 function renderFinancial(data) {
     if (!data) return;
+    currentFinancialData = data;
 
     const summary = data.summary || {};
     const rows = Array.isArray(data.trend) ? data.trend : [];
@@ -1343,12 +1774,20 @@ function renderFinancial(data) {
             : "当前返回字段未报告额外限制。"
     );
 
+    const tenYearRows = rows.length
+        ? getRecentFinancialRows(rows, financialPeriodMode)
+        : [];
+    renderFinancialTrendChart(tenYearRows);
+
     const tbody = document.getElementById("financialTableBody");
     if (tbody) {
         if (!rows.length) {
-            tbody.innerHTML = '<tr><td colspan="10">暂无财务历史记录</td></tr>';
+            tbody.innerHTML = '<tr><td colspan="12">暂无财务历史记录</td></tr>';
         } else {
-            tbody.innerHTML = rows.slice().reverse().map(row => `
+            if (!tenYearRows.length) {
+                tbody.innerHTML = '<tr><td colspan="12">最近 10 年暂无财务历史记录</td></tr>';
+            } else {
+                tbody.innerHTML = tenYearRows.map(row => `
                 <tr>
                     <td>${escapeHTML(row.period || row.report_date || "—")}</td>
                     <td>${escapeHTML(row.announcement_date || "—")}</td>
@@ -1356,12 +1795,15 @@ function renderFinancial(data) {
                     <td>${formatPercent(row.revenue_growth)}</td>
                     <td>${formatAmount(row.profit)}</td>
                     <td>${formatPercent(row.net_profit_growth)}</td>
+                    <td>${formatAmount(row.net_profit_attributable_ex_non_recurring)}</td>
                     <td>${formatAmount(row.operating_cash_flow)}</td>
-                    <td>${formatPercent(row.gross_margin, false)}</td>
+                    <td>${formatAmount(row.net_assets)}</td>
+                    <td>${formatPercent(row.gross_margin, false)} / ${formatPercent(row.net_margin, false)}</td>
                     <td>${formatPercent(row.debt_ratio, false)}</td>
                     <td>${formatPercent(row.roe, false)}</td>
                 </tr>
-            `).join("");
+                `).join("");
+            }
         }
     }
 
@@ -2243,6 +2685,12 @@ function switchSection(target) {
             );
 
         });
+
+    if (target === "financial" && financialTrendChart) {
+        requestAnimationFrame(() => {
+            financialTrendChart.resize();
+        });
+    }
 
 }
 

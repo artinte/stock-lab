@@ -118,16 +118,16 @@ class KlineCache:
 
             parameters.append(end_time.isoformat())
 
-        sql += """
-            ORDER BY timestamp ASC
-        """
-
         if limit is not None and limit > 0:
             sql += """
+                ORDER BY timestamp DESC
                 LIMIT ?
             """
-
             parameters.append(limit)
+        else:
+            sql += """
+                ORDER BY timestamp ASC
+            """
 
         with self._connection() as connection:
             rows = connection.execute(
@@ -135,7 +135,10 @@ class KlineCache:
                 parameters,
             ).fetchall()
 
-        return [self._row_to_kline(row) for row in rows]
+        klines = [self._row_to_kline(row) for row in rows]
+        if limit is not None and limit > 0:
+            klines.reverse()
+        return klines
 
     def get_many(
         self,

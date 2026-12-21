@@ -302,10 +302,6 @@
                                 价格走势
                             </h3>
 
-                            <span id="chartTitle">
-                                —
-                            </span>
-
                         </div>
 
 
@@ -833,17 +829,25 @@
 
             <div class="panel table-panel">
                 <div class="panel-title-row">
-                    <h3>财务历史趋势</h3>
-                    <span>金额单位：元；同比仅在可比报告期存在时计算</span>
+                    <div>
+                        <h3>财务历史趋势</h3>
+                        <span>默认最近 10 年；金额单位：元</span>
+                    </div>
+                    <div class="financial-period-buttons" aria-label="财务报告期筛选">
+                        <button type="button" class="active" data-financial-period="annual">年度</button>
+                        <button type="button" data-financial-period="quarter">季度</button>
+                    </div>
                 </div>
+                <div class="financial-trend-chart" id="financialTrendChart"></div>
                 <div class="table-scroll">
                     <table>
                         <thead><tr>
                             <th>报告期</th><th>公告日</th><th>营业收入</th><th>营收同比</th>
                             <th>归母净利润</th><th>净利润同比</th>
-                            <th>经营现金流</th><th>毛利率</th><th>资产负债率</th><th>ROE</th>
+                            <th>扣非净利润</th><th>经营现金流</th><th>净资产</th>
+                            <th>毛利率 / 净利率</th><th>资产负债率</th><th>ROE</th>
                         </tr></thead>
-                        <tbody id="financialTableBody"><tr><td colspan="10">暂无财务数据</td></tr></tbody>
+                        <tbody id="financialTableBody"><tr><td colspan="12">暂无财务数据</td></tr></tbody>
                     </table>
                 </div>
             </div>
@@ -1343,7 +1347,7 @@
 
 
     <script src="../js/navigation.js"></script>
-    <script src="../js/stock/stock_detail.js"></script>
+    <script src="../js/stock/stock_detail.js?v=20261221-3"></script>
 
     <script src="../js/navigation.js"></script>
 
