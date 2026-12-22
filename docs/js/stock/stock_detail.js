@@ -839,6 +839,78 @@ function renderKline(data, options = {}) {
             }
         );
 
+    const lowestPrice = options.intraday
+        ? Math.min(...closes.filter(Number.isFinite))
+        : Math.min(...sortedData.map(item => Number(item.low)).filter(Number.isFinite));
+    const latestPrice = options.intraday
+        ? (closes.length ? closes[closes.length - 1] : null)
+        : Number(sortedData[sortedData.length - 1]?.close);
+
+    const priceMarkLine = {
+        silent: true,
+        symbol: ["none", "none"],
+        label: {
+            position: "end",
+            distance: [4, 0],
+            fontSize: 10,
+            backgroundColor: "rgba(255,255,255,.78)",
+            borderRadius: 3,
+            padding: [2, 4],
+            overflow: "break"
+        },
+        data: []
+    };
+
+    if (Number.isFinite(latestPrice)) {
+        priceMarkLine.data.push({
+            yAxis: latestPrice,
+            name: `现价 ${latestPrice.toFixed(2)}`,
+            lineStyle: {
+                color: "rgba(239,68,68,.38)",
+                width: 1,
+                type: "dashed"
+            },
+            label: {
+                color: "rgba(185,28,28,.55)",
+                formatter: () => `现价 ${latestPrice.toFixed(2)}`
+            }
+        });
+    }
+
+    const lowestIndex = options.intraday
+        ? closes.findIndex(value => value === lowestPrice)
+        : sortedData.findIndex(item => Number(item.low) === lowestPrice);
+    const lowestMarkPoint = Number.isFinite(lowestPrice) && lowestIndex >= 0
+        ? {
+            silent: true,
+            symbol: "triangle",
+            symbolSize: [10, 8],
+            symbolOffset: [0, 18],
+            itemStyle: {
+                color: "#2563eb"
+            },
+            label: {
+                show: true,
+                position: "left",
+                distance: 8,
+                formatter: () => `最低 ${lowestPrice.toFixed(2)}`,
+                color: "#2563eb",
+                backgroundColor: "rgba(255,255,255,.94)",
+                borderColor: "#bfdbfe",
+                borderWidth: 1,
+                borderRadius: 3,
+                padding: [2, 4],
+                fontSize: 10
+            },
+            data: [{
+                coord: [
+                    lowestIndex,
+                    lowestPrice
+                ]
+            }]
+        }
+        : undefined;
+
 
     /*
      * 配置
@@ -1241,6 +1313,8 @@ function renderKline(data, options = {}) {
                         symbol: "none",
                         lineStyle: { width: 1.8, color: "#f59e0b" },
                         itemStyle: { color: "#f59e0b" },
+                        markLine: priceMarkLine,
+                        markPoint: lowestMarkPoint,
                         z: 4
                     },
                     {
@@ -1275,7 +1349,9 @@ function renderKline(data, options = {}) {
                         color0: "#22c55e",
                         borderColor: "#ef4444",
                         borderColor0: "#22c55e"
-                    }
+                    },
+                    markLine: priceMarkLine,
+                    markPoint: lowestMarkPoint
                 }]),
 
             ...(options.intraday ? [] : [
@@ -2033,15 +2109,12 @@ function renderIndustryRanking(dimension) {
     const tbody = document.getElementById("industryRankingBody");
     if (!tbody) return;
 
-    const dimensionLabels = {
-        market_cap: "市值",
-        revenue: "营业收入",
-        net_profit: "净利润",
-        net_margin: "净利率",
-        pe_ttm: "市盈率",
-        debt_ratio: "资产负债率"
-    };
-    setText("industryRankingValueHeader", dimensionLabels[dimension] || "排名指标");
+    document.querySelectorAll("[data-industry-column]").forEach(header => {
+        header.classList.toggle(
+            "is-selected",
+            header.dataset.industryColumn === dimension
+        );
+    });
 
     const ascending = dimension === "pe_ttm";
     const ranked = industryRankingRows
@@ -2067,23 +2140,18 @@ function renderIndustryRanking(dimension) {
         const displayName = isCurrent
             ? (document.getElementById("stockName")?.textContent?.trim() || row.name || code)
             : (row.name || code);
-        const dimensionValue =
-            dimension === "pe_ttm"
-                ? formatMultiple(row[dimension])
-                : dimension === "net_margin" || dimension === "debt_ratio"
-                    ? formatPercent(row[dimension], false)
-                    : ["market_cap", "revenue", "net_profit"].includes(dimension)
-                        ? formatAmount(row[dimension])
-                        : "—";
 
         return `
             <tr class="${isCurrent ? "is-current" : ""}">
                 <td><span class="industry-rank-number${index < 3 ? " top" : ""}">${index + 1}</span></td>
-                <td><a href="detail.html?symbol=${encodeURIComponent(code)}">${escapeHTML(displayName)}</a><small> ${escapeHTML(code)}</small></td>
-                <td>${dimensionValue}</td>
-                <td>${formatAmount(row.revenue)}</td>
-                <td>${formatAmount(row.net_profit)}</td>
-                <td>${formatPercent(row.net_margin, false)}</td>
+                <td>
+                    <a href="detail.html?symbol=${encodeURIComponent(code)}">${escapeHTML(displayName)}</a>
+                    <small>${escapeHTML(code)}</small>
+                </td>
+                <td class="${dimension === "revenue" ? "is-selected" : ""}">${formatAmount(row.revenue)}</td>
+                <td class="${dimension === "net_profit" ? "is-selected" : ""}">${formatAmount(row.net_profit)}</td>
+                <td class="${dimension === "net_margin" ? "is-selected" : ""}">${formatPercent(row.net_margin, false)}</td>
+                <td class="${dimension === "debt_ratio" ? "is-selected" : ""}">${formatPercent(row.debt_ratio, false)}</td>
             </tr>
         `;
     }).join("");

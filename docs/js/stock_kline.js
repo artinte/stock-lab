@@ -767,6 +767,78 @@ function renderChart() {
             60
         );
 
+    const lowestPrice = Math.min(
+        ...klineData
+            .map(item => item.low)
+            .filter(Number.isFinite)
+    );
+    const latestPrice = klineData.length
+        ? klineData[klineData.length - 1].close
+        : null;
+
+    const priceMarkLine = {
+        silent: true,
+        symbol: ["none", "none"],
+        label: {
+            position: "end",
+            distance: [4, 0],
+            fontSize: 10,
+            backgroundColor: "rgba(255,255,255,.78)",
+            borderRadius: 3,
+            padding: [2, 4],
+            overflow: "break"
+        },
+        data: []
+    };
+
+    if (Number.isFinite(Number(latestPrice))) {
+        priceMarkLine.data.push({
+            yAxis: Number(latestPrice),
+            name: `现价 ${Number(latestPrice).toFixed(2)}`,
+            lineStyle: {
+                color: "rgba(239,68,68,.38)",
+                width: 1,
+                type: "dashed"
+            },
+            label: {
+                color: "rgba(185,28,28,.55)",
+                formatter: () => `现价 ${Number(latestPrice).toFixed(2)}`
+            }
+        });
+    }
+
+    const lowestIndex = klineData.findIndex(item => Number(item.low) === lowestPrice);
+    const lowestMarkPoint = Number.isFinite(lowestPrice) && lowestIndex >= 0
+        ? {
+            silent: true,
+            symbol: "triangle",
+            symbolSize: [10, 8],
+            symbolOffset: [0, 18],
+            itemStyle: {
+                color: "#2563eb"
+            },
+            label: {
+                show: true,
+                position: "left",
+                distance: 8,
+                formatter: () => `最低 ${lowestPrice.toFixed(2)}`,
+                color: "#2563eb",
+                backgroundColor: "rgba(255,255,255,.94)",
+                borderColor: "#bfdbfe",
+                borderWidth: 1,
+                borderRadius: 3,
+                padding: [2, 4],
+                fontSize: 10
+            },
+            data: [{
+                coord: [
+                    lowestIndex,
+                    lowestPrice
+                ]
+            }]
+        }
+        : undefined;
+
 
     const option = {
 
@@ -1077,6 +1149,9 @@ function renderChart() {
                     borderColor0: "#22c55e",
 
                 },
+
+                markLine: priceMarkLine,
+                markPoint: lowestMarkPoint,
 
             },
 

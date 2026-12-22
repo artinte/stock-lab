@@ -910,11 +910,13 @@
                         <p id="industryRankingMeta">正在获取同行数据...</p>
                     </div>
                 </div>
-                <div class="industry-dimension-tabs" id="industryRankingDimension" role="tablist" aria-label="行业排名维度">
-                    <button type="button" class="active" role="tab" data-industry-dimension="revenue">营业收入</button>
-                    <button type="button" role="tab" data-industry-dimension="net_profit">净利润</button>
-                    <button type="button" role="tab" data-industry-dimension="net_margin">净利率</button>
-                    <button type="button" role="tab" data-industry-dimension="debt_ratio">资产负债率</button>
+                <div class="industry-ranking-toolbar">
+                    <div class="industry-dimension-tabs" id="industryRankingDimension" role="tablist" aria-label="行业排名维度">
+                        <button type="button" class="active" role="tab" aria-selected="true" data-industry-dimension="revenue">营业收入</button>
+                        <button type="button" role="tab" aria-selected="false" data-industry-dimension="net_profit">净利润</button>
+                        <button type="button" role="tab" aria-selected="false" data-industry-dimension="net_margin">净利率</button>
+                        <button type="button" role="tab" aria-selected="false" data-industry-dimension="debt_ratio">资产负债率</button>
+                    </div>
                 </div>
                 <div class="industry-ranking-scroll">
                     <table class="industry-ranking-table">
@@ -922,10 +924,10 @@
                             <tr>
                                 <th>排名</th>
                                 <th>公司</th>
-                                <th id="industryRankingValueHeader">营业收入</th>
-                                <th>营收</th>
-                                <th>净利润</th>
-                                <th>净利率</th>
+                                <th class="is-selected" data-industry-column="revenue">营业收入</th>
+                                <th data-industry-column="net_profit">净利润</th>
+                                <th data-industry-column="net_margin">净利率</th>
+                                <th data-industry-column="debt_ratio">资产负债率</th>
                             </tr>
                         </thead>
                         <tbody id="industryRankingBody">
